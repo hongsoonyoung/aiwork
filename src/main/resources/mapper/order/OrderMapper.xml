@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.eclat.petal.order.mapper.OrderMapper">
+
+    <!-- 주문 상세 조회 (기본정보 + 배송정보) -->
+    <select id="selectOrderDetail" resultType="OrderDetailResponse">
+        /* OrderMapper.selectOrderDetail */
+        SELECT
+            ob.ORD_NO AS ordNo
+          , ob.ORD_DTM AS ordDtm
+          , ob.ORD_STAT_CD AS ordStatCd
+          , cc1.CODE_DTL_NM AS ordStatNm
+          , ob.TOTAL_ORD_AMT AS totOrdAmt
+          , ob.TOTAL_DC_AMT AS totDcAmt
+          , ob.TOTAL_DLVY_FEE AS totDlvyFee
+          , ob.TOTAL_PAY_AMT AS finalPayAmt
+          , od.RCVR_NM AS rcvrNm
+          , od.RCVR_TEL AS rcvrTelNo
+          , od.ADDR_BASE AS dlvyAddr
+          , od.ADDR_DTL AS dlvyAddrDtl
+          , od.ADDR_ZIP AS dlvyZipCd
+          , od.DLVY_MSG AS dlvyMsg
+        FROM OP_ORD_BASE ob
+        INNER JOIN OP_ORD_DLVY od ON ob.ORD_NO = od.ORD_NO AND od.DLVY_SEQ = 1
+        LEFT JOIN CM_CODE_DTL cc1 ON cc1.CODE_GRP_ID = 'ORD_STAT_CD' AND cc1.CODE_DTL_ID = ob.ORD_STAT_CD
+        WHERE ob.ORD_NO = #{ordNo}
+          AND ob.MBR_NO = #{mbrNo}
+          AND ob.USE_YN = 'Y'
+    </select>
+
+    <!-- 주문 상품 목록 조회 -->
+    <select id="selectOrderProducts" resultType="com.eclat.petal.order.dto.OrderDetailResponse$OrderProductInfo">
+        /* OrderMapper.selectOrderProducts */
+        SELECT
+            od.ORD_DTL_SEQ AS ordDtlSeq
+          , od.PROD_NO AS prodNo
+          , pb.PROD_NM AS prodNm
+          , od.ORD_QTY AS ordQty
+          , od.ORD_AMT AS ordAmt
+          , od.DC_AMT AS dcAmt
+          , od.DLVY_FEE AS dlvyFee
+          , od.ORD_DTL_STAT_CD AS ordDtlStatCd
+          , cc.CODE_DTL_NM AS ordDtlStatNm
+        FROM OP_ORD_DTL od
+        INNER JOIN PD_PROD_BASE pb ON od.PROD_NO = pb.PROD_NO
+        LEFT JOIN CM_CODE_DTL cc ON cc.CODE_GRP_ID = 'ORD_DTL_STAT_CD' AND cc.CODE_DTL_ID = od.ORD_DTL_STAT_CD
+        WHERE od.ORD_NO = #{ordNo}
+          AND od.USE_YN = 'Y'
+        ORDER BY od.ORD_DTL_SEQ
+    </select>
+
+    <!-- 주문 결제 정보 조회 -->
+    <select id="selectOrderPayment" resultType="com.eclat.petal.order.dto.OrderDetailResponse$PaymentInfo">
+        /* OrderMapper.selectOrderPayment */
+        SELECT
+            pb.PAY_NO AS payNo
+          , pb.PAY_MTHD_CD AS payMthdCd
+          , cc1.CODE_DTL_NM AS payMthdNm
+          , pb.PAY_AMT AS payAmt
+          , pb.PAY_STAT_CD AS payStatCd
+          , cc2.CODE_DTL_NM AS payStatNm
+          , pb.PAY_DTM AS payDtm
+          , pt.PG_TRX_ID AS pgTrxId
+          , pt.PG_APRV_NO AS pgAprvNo
+        FROM PM_PAY_BASE pb
+        LEFT JOIN PM_PG_TRX pt ON pb.PAY_NO = pt.PAY_NO AND pt.USE_YN = 'Y'
+        LEFT JOIN CM_CODE_DTL cc1 ON cc1.CODE_GRP_ID = 'PAY_MTHD_CD' AND cc1.CODE_DTL_ID = pb.PAY_MTHD_CD
+        LEFT JOIN CM_CODE_DTL cc2 ON cc2.CODE_GRP_ID = 'PAY_STAT_CD' AND cc2.CODE_DTL_ID = pb.PAY_STAT_CD
+        WHERE pb.ORD_NO = #{ordNo}
+          AND pb.ORD_DTL_GB_CD = '10'
+          AND pb.USE_YN = 'Y'
+        ORDER BY pb.PAY_DTM DESC
+        LIMIT 1
+    </select>
+
+</mapper>

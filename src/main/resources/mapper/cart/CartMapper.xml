@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.eclat.petal.cart.mapper.CartMapper">
+
+    <!-- ResultMap 정의 -->
+    <resultMap id="cartResultMap" type="CartResponse">
+        <result column="CART_NO" property="cartNo"/>
+        <result column="MBR_NO" property="mbrNo"/>
+        <result column="PROD_NO" property="prodNo"/>
+        <result column="CART_QTY" property="cartQty"/>
+        <result column="ORD_YN" property="ordYn"/>
+        <result column="USE_YN" property="useYn"/>
+        <!-- 상품 정보 -->
+        <result column="PROD_NM" property="prodNm"/>
+        <result column="PROD_DESC" property="prodDesc"/>
+        <result column="PROD_IMG_URL" property="prodImgUrl"/>
+        <result column="SALE_PRC" property="salePrc"/>
+        <result column="ORG_PRC" property="orgPrc"/>
+        <result column="DC_RT" property="dcRt"/>
+        <result column="DC_AMT" property="dcAmt"/>
+        <result column="DLVY_FEE" property="dlvyFee"/>
+        <result column="AVAIL_STK_QTY" property="availStkQty"/>
+        <!-- 계산 필드 -->
+        <result column="TOTAL_PROD_AMT" property="totalProdAmt"/>
+        <result column="TOTAL_DC_AMT" property="totalDcAmt"/>
+    </resultMap>
+
+    <!-- 장바구니 목록 조회 (회원번호로 조회) -->
+    <select id="selectCartList" resultMap="cartResultMap">
+        /* CartMapper.selectCartList */
+        SELECT
+            c.CART_NO
+          , c.MBR_NO
+          , c.PROD_NO
+          , c.CART_QTY
+          , c.ORD_YN
+          , c.USE_YN
+          , pb.PROD_NM
+          , pb.PROD_DESC
+          , pb.PROD_IMG_URL
+          , pp.SALE_PRC
+          , pp.ORG_PRC
+          , pp.DC_RT
+          , pp.DC_AMT
+          , pb.DLVY_FEE
+          , ps.AVAIL_STK_QTY
+          , (pp.SALE_PRC * c.CART_QTY) AS TOTAL_PROD_AMT
+          , (pp.DC_AMT * c.CART_QTY) AS TOTAL_DC_AMT
+        FROM CT_CART c
+        INNER JOIN PD_PROD_BASE pb
+            ON c.PROD_NO = pb.PROD_NO
+        INNER JOIN PD_PROD_PRC pp
+            ON c.PROD_NO = pp.PROD_NO
+           AND pp.EFF_END_DTM IS NULL  -- 현재 유효한 가격
+        INNER JOIN PD_PROD_STK ps
+            ON c.PROD_NO = ps.PROD_NO
+        WHERE c.MBR_NO = #{mbrNo}
+          AND c.USE_YN = 'Y'
+          AND c.ORD_YN = 'N'
+        ORDER BY c.REG_DTM DESC
+    </select>
+
+    <!-- 장바구니 단건 조회 -->
+    <select id="selectCartByCartNo" resultMap="cartResultMap">
+        /* CartMapper.selectCartByCartNo */
+        SELECT
+            c.CART_NO
+          , c.MBR_NO
+          , c.PROD_NO
+          , c.CART_QTY
+          , c.ORD_YN
+          , c.USE_YN
+          , pb.PROD_NM
+          , pb.PROD_DESC
+          , pb.PROD_IMG_URL
+          , pp.SALE_PRC
+          , pp.ORG_PRC
+          , pp.DC_RT
+          , pp.DC_AMT
+          , pb.DLVY_FEE
+          , ps.AVAIL_STK_QTY
+          , (pp.SALE_PRC * c.CART_QTY) AS TOTAL_PROD_AMT
+          , (pp.DC_AMT * c.CART_QTY) AS TOTAL_DC_AMT
+        FROM CT_CART c
+        INNER JOIN PD_PROD_BASE pb
+            ON c.PROD_NO = pb.PROD_NO
+        INNER JOIN PD_PROD_PRC pp
+            ON c.PROD_NO = pp.PROD_NO
+           AND pp.EFF_END_DTM IS NULL
+        INNER JOIN PD_PROD_STK ps
+            ON c.PROD_NO = ps.PROD_NO
+        WHERE c.CART_NO = #{cartNo}
+          AND c.USE_YN = 'Y'
+    </select>
+
+    <!-- 장바구니 상품 존재 여부 확인 -->
+    <select id="selectCartByMbrAndProd" resultMap="cartResultMap">
+        /* CartMapper.selectCartByMbrAndProd */
+        SELECT
+            c.CART_NO
+          , c.MBR_NO
+          , c.PROD_NO
+          , c.CART_QTY
+          , c.ORD_YN
+          , c.USE_YN
+        FROM CT_CART c
+        WHERE c.MBR_NO = #{mbrNo}
+          AND c.PROD_NO = #{prodNo}
+          AND c.USE_YN = 'Y'
+          AND c.ORD_YN = 'N'
+    </select>
+
+</mapper>

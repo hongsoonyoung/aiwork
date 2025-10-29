@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.eclat.petal.payment.mapper.PaymentMapper">
+
+    <!-- ResultMap 정의 -->
+    <resultMap id="pgWeightResultMap" type="PgWeightResponse">
+        <result column="PG_CD" property="pgCd"/>
+        <result column="PG_NM" property="pgNm"/>
+        <result column="WGHT_VAL" property="wghtVal"/>
+        <result column="PG_MRCH_ID" property="pgMrchId"/>
+        <result column="PG_API_KEY" property="pgApiKey"/>
+        <result column="PG_API_URL" property="pgApiUrl"/>
+    </resultMap>
+
+    <!-- PG 가중치 조회 (현재 유효한 가중치) -->
+    <select id="selectPgWeightList" resultMap="pgWeightResultMap">
+        /* PaymentMapper.selectPgWeightList */
+        SELECT
+            w.PG_CD
+          , (SELECT DTL.CODE_DTL_NM FROM CM_CODE_DTL DTL WHERE DTL.CODE_GRP_ID = 'PG001' AND DTL.CODE_DTL_ID = w.PG_CD) AS PG_NM
+          , w.WGHT_VAL
+          , NULL AS PG_MRCH_ID
+          , NULL AS PG_API_KEY
+          , NULL AS PG_API_URL
+        FROM PM_PG_WGHT w
+        WHERE w.USE_YN = 'Y'
+          AND w.EFF_END_DTM IS NULL  -- 현재 유효한 가중치
+        ORDER BY w.WGHT_VAL DESC
+    </select>
+
+    <!-- PG 가중치 조회 (Map 형식) -->
+    <select id="selectPgWeights" resultType="map">
+        /* PaymentMapper.selectPgWeights */
+        SELECT
+            w.PG_CD as "pgCd"
+          , (SELECT DTL.CODE_DTL_NM FROM CM_CODE_DTL DTL WHERE DTL.CODE_GRP_ID = 'PG001' AND DTL.CODE_DTL_ID = w.PG_CD) AS "pgNm"
+          , w.WGHT_VAL as "wght"
+        FROM PM_PG_WGHT w
+        WHERE w.USE_YN = 'Y'
+          AND w.EFF_END_DTM IS NULL
+        ORDER BY w.WGHT_VAL DESC
+    </select>
+
+    <!-- PG 정보 조회 -->
+    <select id="selectPgInfo" resultType="map">
+        /* PaymentMapper.selectPgInfo */
+        SELECT
+            #{pgCd} as "pgCd"
+          , (SELECT DTL.CODE_DTL_NM FROM CM_CODE_DTL DTL WHERE DTL.CODE_GRP_ID = 'PG001' AND DTL.CODE_DTL_ID = #{pgCd}) AS "pgNm"
+    </select>
+
+</mapper>

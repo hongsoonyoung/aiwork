@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.eclat.petal.member.mapper.DeliveryAddressMapper">
+
+    <!-- ResultMap 정의 -->
+    <resultMap id="deliveryAddressResultMap" type="DeliveryAddressResponse">
+        <result column="MBR_NO" property="mbrNo"/>
+        <result column="ADDR_SEQ" property="addrSeq"/>
+        <result column="ADDR_NM" property="addrNm"/>
+        <result column="RCVR_NM" property="rcvrNm"/>
+        <result column="RCVR_TEL" property="rcvrTel"/>
+        <result column="ADDR_ZIP" property="addrZip"/>
+        <result column="ADDR_BASE" property="addrBase"/>
+        <result column="ADDR_DTL" property="addrDtl"/>
+        <result column="DFLT_YN" property="dfltYn"/>
+    </resultMap>
+
+    <!-- 배송지 목록 조회 -->
+    <select id="selectAddressList" resultMap="deliveryAddressResultMap">
+        /* DeliveryAddressMapper.selectAddressList */
+        SELECT
+            MBR_NO
+          , ADDR_SEQ
+          , ADDR_NM
+          , RCVR_NM
+          , RCVR_TEL
+          , ADDR_ZIP
+          , ADDR_BASE
+          , ADDR_DTL
+          , DFLT_YN
+        FROM ET_MBR_ADDR
+        WHERE MBR_NO = #{mbrNo}
+          AND USE_YN = 'Y'
+        ORDER BY DFLT_YN DESC, ADDR_SEQ ASC
+    </select>
+
+    <!-- 기본 배송지 조회 -->
+    <select id="selectDefaultAddress" resultMap="deliveryAddressResultMap">
+        /* DeliveryAddressMapper.selectDefaultAddress */
+        SELECT
+            MBR_NO
+          , ADDR_SEQ
+          , ADDR_NM
+          , RCVR_NM
+          , RCVR_TEL
+          , ADDR_ZIP
+          , ADDR_BASE
+          , ADDR_DTL
+          , DFLT_YN
+        FROM ET_MBR_ADDR
+        WHERE MBR_NO = #{mbrNo}
+          AND DFLT_YN = 'Y'
+          AND USE_YN = 'Y'
+        LIMIT 1
+    </select>
+
+    <!-- 배송지 상세 조회 -->
+    <select id="selectAddress" resultMap="deliveryAddressResultMap">
+        /* DeliveryAddressMapper.selectAddress */
+        SELECT
+            MBR_NO
+          , ADDR_SEQ
+          , ADDR_NM
+          , RCVR_NM
+          , RCVR_TEL
+          , ADDR_ZIP
+          , ADDR_BASE
+          , ADDR_DTL
+          , DFLT_YN
+        FROM ET_MBR_ADDR
+        WHERE MBR_NO = #{mbrNo}
+          AND ADDR_SEQ = #{addrSeq}
+          AND USE_YN = 'Y'
+    </select>
+
+    <!-- 배송지 추가 -->
+    <insert id="insertAddress">
+        /* DeliveryAddressMapper.insertAddress */
+        INSERT INTO ET_MBR_ADDR (
+            MBR_NO
+          , ADDR_SEQ
+          , ADDR_NM
+          , RCVR_NM
+          , RCVR_TEL
+          , ADDR_ZIP
+          , ADDR_BASE
+          , ADDR_DTL
+          , DFLT_YN
+          , USE_YN
+          , REG_ID
+          , REG_DTM
+        ) VALUES (
+            #{mbrNo}
+          , #{addrSeq}
+          , #{addrNm}
+          , #{rcvrNm}
+          , #{rcvrTel}
+          , #{addrZip}
+          , #{addrBase}
+          , #{addrDtl}
+          , #{dfltYn}
+          , 'Y'
+          , #{regId}
+          , NOW()
+        )
+    </insert>
+
+    <!-- 배송지 수정 -->
+    <update id="updateAddress">
+        /* DeliveryAddressMapper.updateAddress */
+        UPDATE ET_MBR_ADDR
+        SET ADDR_NM = #{addrNm}
+          , RCVR_NM = #{rcvrNm}
+          , RCVR_TEL = #{rcvrTel}
+          , ADDR_ZIP = #{addrZip}
+          , ADDR_BASE = #{addrBase}
+          , ADDR_DTL = #{addrDtl}
+          , DFLT_YN = #{dfltYn}
+          , UPD_ID = #{updId}
+          , UPD_DTM = NOW()
+        WHERE MBR_NO = #{mbrNo}
+          AND ADDR_SEQ = #{addrSeq}
+    </update>
+
+    <!-- 배송지 삭제 (논리 삭제) -->
+    <update id="deleteAddress">
+        /* DeliveryAddressMapper.deleteAddress */
+        UPDATE ET_MBR_ADDR
+        SET USE_YN = 'N'
+          , UPD_DTM = NOW()
+        WHERE MBR_NO = #{mbrNo}
+          AND ADDR_SEQ = #{addrSeq}
+    </update>
+
+    <!-- 기본 배송지 해제 -->
+    <update id="clearDefaultAddress">
+        /* DeliveryAddressMapper.clearDefaultAddress */
+        UPDATE ET_MBR_ADDR
+        SET DFLT_YN = 'N'
+          , UPD_DTM = NOW()
+        WHERE MBR_NO = #{mbrNo}
+          AND DFLT_YN = 'Y'
+    </update>
+
+    <!-- 기본 배송지로 설정 -->
+    <update id="setDefaultAddress">
+        /* DeliveryAddressMapper.setDefaultAddress */
+        UPDATE ET_MBR_ADDR
+        SET DFLT_YN = 'Y'
+          , UPD_DTM = NOW()
+        WHERE MBR_NO = #{mbrNo}
+          AND ADDR_SEQ = #{addrSeq}
+    </update>
+
+    <!-- 다음 배송지 순번 조회 -->
+    <select id="selectNextAddrSeq" resultType="Integer">
+        /* DeliveryAddressMapper.selectNextAddrSeq */
+        SELECT COALESCE(MAX(ADDR_SEQ), 0) + 1
+        FROM ET_MBR_ADDR
+        WHERE MBR_NO = #{mbrNo}
+    </select>
+
+</mapper>

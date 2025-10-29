@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.eclat.petal.payment.mapper.PaymentTrxMapper">
+
+    <!-- 결제 기본 정보 등록 -->
+    <insert id="insertPaymentBase" useGeneratedKeys="true" keyProperty="payNo">
+        /* PaymentTrxMapper.insertPaymentBase */
+        INSERT INTO PM_PAY_BASE (
+            PAY_NO
+          , ORD_NO
+          , CLM_NO
+          , ORD_DTL_GB_CD
+          , PAY_MTH_CD
+          , PAY_AMT
+          , PAY_STAT_CD
+          , PAY_DTM
+          , USE_YN
+          , REG_ID
+          , REG_DTM
+        ) VALUES (
+            NEXTVAL('SEQ_PAY_NO')
+          , #{ordNo}
+          , #{clmNo}
+          , #{ordDtlGbCd}
+          , #{payMthCd}
+          , #{payAmt}
+          , #{payStatCd}
+          , NOW()
+          , 'Y'
+          , #{regId}
+          , NOW()
+        )
+    </insert>
+
+    <!-- PG 거래 정보 등록 -->
+    <insert id="insertPgTransaction">
+        /* PaymentTrxMapper.insertPgTransaction */
+        INSERT INTO PM_PG_TRX (
+            PG_TRX_ID
+          , PAY_NO
+          , PG_CD
+          , PG_MRCH_ID
+          , PG_TRX_AMT
+          , PG_APRV_NO
+          , PG_STAT_CD
+          , PG_REQ_DTM
+          , PG_RES_DTM
+          , USE_YN
+          , REG_ID
+          , REG_DTM
+        ) VALUES (
+            #{pgTrxId}
+          , #{payNo}
+          , #{pgCd}
+          , #{pgMrchId}
+          , #{pgTrxAmt}
+          , #{pgAprvNo}
+          , #{pgStatCd}
+          , #{pgReqDtm}
+          , #{pgResDtm}
+          , 'Y'
+          , #{regId}
+          , NOW()
+        )
+    </insert>
+
+</mapper>

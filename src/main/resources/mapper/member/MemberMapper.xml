@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.eclat.petal.member.mapper.MemberMapper">
+
+    <!-- ResultMap 정의 -->
+    <resultMap id="memberResultMap" type="map">
+        <result column="MBR_NO" property="mbrNo"/>
+        <result column="MBR_ID" property="mbrId"/>
+        <result column="MBR_PWD" property="mbrPwd"/>
+        <result column="MBR_NM" property="mbrNm"/>
+        <result column="BIRTH_DT" property="birthDt"/>
+        <result column="ADDR_ZIP" property="addrZip"/>
+        <result column="ADDR_BASE" property="addrBase"/>
+        <result column="ADDR_DTL" property="addrDtl"/>
+        <result column="MBR_STAT_CD" property="mbrStatCd"/>
+        <result column="USE_YN" property="useYn"/>
+        <result column="REG_DTM" property="regDtm"/>
+    </resultMap>
+
+    <!-- 회원 ID 중복 체크 -->
+    <select id="existsByMbrId" resultType="int">
+        SELECT COUNT(*)
+          FROM ET_MBR_BASE
+         WHERE MBR_ID = #{mbrId}
+    </select>
+
+    <!-- 회원 번호 생성 -->
+    <select id="generateMbrNo" resultType="long">
+        SELECT NEXTVAL('SEQ_MBR_NO')
+    </select>
+
+    <!-- 회원 기본 정보 INSERT -->
+    <insert id="insertMember">
+        INSERT INTO ET_MBR_BASE (
+            MBR_NO
+          , MBR_ID
+          , MBR_PWD
+          , MBR_NM
+          , BIRTH_DT
+          , ADDR_ZIP
+          , ADDR_BASE
+          , ADDR_DTL
+          , MBR_STAT_CD
+          , USE_YN
+          , REG_ID
+          , REG_DTM
+        ) VALUES (
+            #{mbrNo}
+          , #{mbrId}
+          , #{encodedPwd}
+          , #{mbrNm}
+          , #{birthDt}
+          , #{addrZip}
+          , #{addrBase}
+          , #{addrDtl}
+          , #{mbrStatCd}
+          , 'Y'
+          , #{mbrId}
+          , NOW()
+        )
+    </insert>
+
+    <!-- 회원 배송지 INSERT -->
+    <insert id="insertMemberAddress">
+        INSERT INTO ET_MBR_ADDR (
+            MBR_NO
+          , ADDR_SEQ
+          , ADDR_NM
+          , RCVR_NM
+          , RCVR_TEL
+          , ADDR_ZIP
+          , ADDR_BASE
+          , ADDR_DTL
+          , DFLT_YN
+          , USE_YN
+          , REG_ID
+          , REG_DTM
+        ) VALUES (
+            #{mbrNo}
+          , #{addrSeq}
+          , #{addrNm}
+          , #{rcvrNm}
+          , #{rcvrTel}
+          , #{addrZip}
+          , #{addrBase}
+          , #{addrDtl}
+          , #{dfltAddrYn}
+          , 'Y'
+          , #{regId}
+          , NOW()
+        )
+    </insert>
+
+    <!-- 회원 적립금 합계 초기화 -->
+    <insert id="insertMemberPointSum">
+        INSERT INTO ET_MBR_POINT_SUM (
+            MBR_NO
+          , TOTAL_SAVE_POINT
+          , TOTAL_USE_POINT
+          , AVAIL_POINT
+          , REG_ID
+          , REG_DTM
+        ) VALUES (
+            #{mbrNo}
+          , 0
+          , 0
+          , 0
+          , 'SYSTEM'
+          , NOW()
+        )
+    </insert>
+
+    <!-- 회원 상태 이력 INSERT -->
+    <insert id="insertMemberStatusHistory">
+        INSERT INTO ET_MBR_STAT_HST (
+            MBR_NO
+          , STAT_SEQ
+          , MBR_STAT_CD
+          , STAT_CHG_RSN
+          , EFF_STRT_DTM
+          , EFF_END_DTM
+          , REG_ID
+          , REG_DTM
+        ) VALUES (
+            #{mbrNo}
+          , #{statSeq}
+          , #{mbrStatCd}
+          , #{statChgRsn}
+          , #{effStrtDtm}
+          , #{effEndDtm}
+          , #{regId}
+          , NOW()
+        )
+    </insert>
+
+    <!-- 회원 적립금 조회 -->
+    <select id="selectMemberPoint" resultType="map">
+        SELECT
+            MBR_NO AS mbrNo
+          , AVAIL_POINT AS availPointAmt
+        FROM ET_MBR_POINT_SUM
+        WHERE MBR_NO = #{mbrNo}
+    </select>
+
+    <!-- 회원 기본 배송지 조회 -->
+    <select id="selectDefaultAddress" resultType="map">
+        SELECT
+            MBR_NO AS mbrNo
+          , ADDR_SEQ AS addrSeq
+          , ADDR_ZIP AS addrZip
+          , ADDR_BASE AS addrBase
+          , ADDR_DTL AS addrDtl
+          , DFLT_YN AS dfltAddrYn
+        FROM ET_MBR_ADDR
+        WHERE MBR_NO = #{mbrNo}
+          AND DFLT_YN = 'Y'
+          AND USE_YN = 'Y'
+        LIMIT 1
+    </select>
+
+    <!-- 회원 정보 조회 (ID로) -->
+    <select id="findByMbrId" resultMap="memberResultMap">
+        SELECT MBR_NO
+             , MBR_ID
+             , MBR_PWD
+             , MBR_NM
+             , BIRTH_DT
+             , ADDR_ZIP
+             , ADDR_BASE
+             , ADDR_DTL
+             , MBR_STAT_CD
+             , USE_YN
+             , REG_DTM
+          FROM ET_MBR_BASE
+         WHERE MBR_ID = #{mbrId}
+           AND USE_YN = 'Y'
+    </select>
+
+    <!-- 회원 정보 조회 (번호로) -->
+    <select id="findByMbrNo" resultMap="memberResultMap">
+        SELECT MBR_NO
+             , MBR_ID
+             , MBR_PWD
+             , MBR_NM
+             , BIRTH_DT
+             , ADDR_ZIP
+             , ADDR_BASE
+             , ADDR_DTL
+             , MBR_STAT_CD
+             , USE_YN
+             , REG_DTM
+          FROM ET_MBR_BASE
+         WHERE MBR_NO = #{mbrNo}
+           AND USE_YN = 'Y'
+    </select>
+
+</mapper>

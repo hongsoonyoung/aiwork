@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.eclat.petal.product.mapper.ProductMapper">
+
+    <!-- ResultMap 정의 -->
+    <resultMap id="productResultMap" type="com.eclat.petal.product.dto.ProductResponse">
+        <result column="PROD_NO" property="prodNo"/>
+        <result column="PROD_NM" property="prodNm"/>
+        <result column="PROD_DESC" property="prodDesc"/>
+        <result column="PROD_IMG_URL" property="prodImgUrl"/>
+        <result column="PROD_CTGR_CD" property="prodCtgrCd"/>
+        <result column="SALE_STAT_CD" property="saleStatCd"/>
+        <result column="DLVY_FEE" property="dlvyFee"/>
+        <result column="SALE_PRC" property="salePrc"/>
+        <result column="ORG_PRC" property="orgPrc"/>
+        <result column="DC_RT" property="dcRt"/>
+        <result column="DC_AMT" property="dcAmt"/>
+        <result column="AVAIL_STK_QTY" property="availStkQty"/>
+    </resultMap>
+
+    <!-- 상품 목록 조회 (판매중인 상품만) -->
+    <select id="selectProductList" resultMap="productResultMap">
+        /* ProductMapper.selectProductList */
+        SELECT
+            pb.PROD_NO
+          , pb.PROD_NM
+          , pb.PROD_DESC
+          , pb.PROD_IMG_URL
+          , pb.PROD_CTGR_CD
+          , pb.SALE_STAT_CD
+          , pb.DLVY_FEE
+          , pp.SALE_PRC
+          , pp.ORG_PRC
+          , pp.DC_RT
+          , pp.DC_AMT
+          , ps.AVAIL_STK_QTY
+        FROM PD_PROD_BASE pb
+        INNER JOIN PD_PROD_PRC pp
+            ON pb.PROD_NO = pp.PROD_NO
+           AND pp.EFF_END_DTM IS NULL  -- 현재 유효한 가격
+        INNER JOIN PD_PROD_STK ps
+            ON pb.PROD_NO = ps.PROD_NO
+        WHERE pb.USE_YN = 'Y'
+          AND pb.SALE_STAT_CD = '10'  -- 판매중
+        ORDER BY pb.PROD_NO
+    </select>
+
+    <!-- 상품 상세 조회 -->
+    <select id="selectProductByProdNo" resultMap="productResultMap">
+        /* ProductMapper.selectProductByProdNo */
+        SELECT
+            pb.PROD_NO
+          , pb.PROD_NM
+          , pb.PROD_DESC
+          , pb.PROD_IMG_URL
+          , pb.PROD_CTGR_CD
+          , pb.SALE_STAT_CD
+          , pb.DLVY_FEE
+          , pp.SALE_PRC
+          , pp.ORG_PRC
+          , pp.DC_RT
+          , pp.DC_AMT
+          , ps.AVAIL_STK_QTY
+        FROM PD_PROD_BASE pb
+        INNER JOIN PD_PROD_PRC pp
+            ON pb.PROD_NO = pp.PROD_NO
+           AND pp.EFF_END_DTM IS NULL  -- 현재 유효한 가격
+        INNER JOIN PD_PROD_STK ps
+            ON pb.PROD_NO = ps.PROD_NO
+        WHERE pb.PROD_NO = #{prodNo}
+          AND pb.USE_YN = 'Y'
+    </select>
+
+    <!-- 상품 재고 조회 -->
+    <select id="selectProductStock" resultType="java.lang.Integer">
+        /* ProductMapper.selectProductStock */
+        SELECT AVAIL_STK_QTY
+        FROM PD_PROD_STK
+        WHERE PROD_NO = #{prodNo}
+    </select>
+
+</mapper>

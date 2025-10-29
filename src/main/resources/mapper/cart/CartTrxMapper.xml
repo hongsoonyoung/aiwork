@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.eclat.petal.cart.mapper.CartTrxMapper">
+
+    <!-- 장바구니 담기 (신규) -->
+    <insert id="insertCart">
+        /* CartTrxMapper.insertCart */
+        INSERT INTO CT_CART (
+            CART_NO
+          , MBR_NO
+          , PROD_NO
+          , CART_QTY
+          , ORD_YN
+          , USE_YN
+          , REG_ID
+          , REG_DTM
+        ) VALUES (
+            NEXTVAL('SEQ_CART_NO')
+          , #{mbrNo}
+          , #{prodNo}
+          , #{cartQty}
+          , 'N'
+          , 'Y'
+          , #{regId}
+          , NOW()
+        )
+    </insert>
+
+    <!-- 장바구니 수량 업데이트 (기존 상품) -->
+    <update id="updateCartQty">
+        /* CartTrxMapper.updateCartQty */
+        UPDATE CT_CART
+        SET CART_QTY = #{cartQty}
+          , UPD_ID = #{updId}
+          , UPD_DTM = NOW()
+        WHERE CART_NO = #{cartNo}
+    </update>
+
+    <!-- 장바구니 수량 증가 (기존 상품에 추가) -->
+    <update id="increaseCartQty">
+        /* CartTrxMapper.increaseCartQty */
+        UPDATE CT_CART
+        SET CART_QTY = CART_QTY + #{cartQty}
+          , UPD_ID = #{updId}
+          , UPD_DTM = NOW()
+        WHERE CART_NO = #{cartNo}
+    </update>
+
+    <!-- 장바구니 삭제 (USE_YN='N' 처리) -->
+    <update id="deleteCart">
+        /* CartTrxMapper.deleteCart */
+        UPDATE CT_CART
+        SET USE_YN = 'N'
+          , UPD_ID = #{updId}
+          , UPD_DTM = NOW()
+        WHERE CART_NO = #{cartNo}
+    </update>
+
+    <!-- 장바구니 여러 건 삭제 -->
+    <update id="deleteCartList">
+        /* CartTrxMapper.deleteCartList */
+        UPDATE CT_CART
+        SET USE_YN = 'N'
+          , UPD_ID = #{updId}
+          , UPD_DTM = NOW()
+        WHERE CART_NO IN
+        <foreach collection="cartNos" item="cartNo" open="(" close=")" separator=",">
+            #{cartNo}
+        </foreach>
+    </update>
+
+</mapper>

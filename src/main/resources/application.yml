@@ -1,0 +1,69 @@
+spring:
+  application:
+    name: enhanced-spring-boot-pay
+
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://localhost:5433/postgres
+    username: postgres
+    password: tkfka12!@
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  # JPA 비활성화 (MyBatis 사용)
+  jpa:
+    enabled: false
+
+# MyBatis 설정
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+    default-fetch-size: 100
+    default-statement-timeout: 30
+  mapper-locations: classpath:mapper/**/*.xml
+  type-aliases-package: com.eclat.petal.**.dto
+
+# JWT 설정
+jwt:
+  secret: eclatPetalSecretKeyForJwtTokenGenerationAndValidation2025SecureKey!@#$%^&*()
+  expiration: 86400000  # 24시간 (밀리초)
+  refresh-expiration: 604800000  # 7일 (밀리초)
+
+# PG 결제 설정
+payment:
+  # 토스페이먼츠
+  toss:
+    client-key: test_ck_D5GePWvyJnrK0W0k6q8gLzN97Eoq
+    secret-key: test_sk_zXLkKEypNArWmo50nX3lmeaxYG5R
+  # 이니시스
+  inicis:
+    mid: INIpayTest
+    sign-key: SU5JTElURV9UUklQTEVERVNfS0VZU1RS
+  # 나이스페이
+  nicepay:
+    client-id: nictest00m
+    secret-key: 33F49GnCMS1mFYlGXisbUDzVf2ATWCl9k3R++d5hDd3Frmuos/XLx8XhXpe+LDYAbpGKZYSwtlyyLOtS/8aD7A==
+
+# 서버 설정
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+# 로깅 설정
+logging:
+  level:
+    root: INFO
+    com.eclat.petal: DEBUG
+    org.springframework.security: DEBUG
+    org.mybatis: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.eclat.petal.order.mapper.OrderTrxMapper">
+
+    <!-- 주문번호 생성 (YYYYMMDD + O + 시퀀스 6자리) -->
+    <select id="generateOrderNo" resultType="string">
+        /* OrderTrxMapper.generateOrderNo */
+        SELECT TO_CHAR(NOW(), 'YYYYMMDD') || 'O' || LPAD(NEXTVAL('SEQ_ORD_NO')::TEXT, 6, '0')
+    </select>
+
+    <!-- 주문 기본 정보 등록 -->
+    <insert id="insertOrderBase">
+        /* OrderTrxMapper.insertOrderBase */
+        INSERT INTO OP_ORD_BASE (
+            ORD_NO
+          , MBR_NO
+          , ORD_DTM
+          , ORD_STAT_CD
+          , TOTAL_ORD_AMT
+          , TOTAL_DC_AMT
+          , TOTAL_DLVY_FEE
+          , TOTAL_PAY_AMT
+          , USE_YN
+          , REG_ID
+          , REG_DTM
+        ) VALUES (
+            #{ordNo}
+          , #{mbrNo}
+          , NOW()
+          , #{ordStatCd}
+          , #{totOrdAmt}
+          , #{totDcAmt}
+          , #{totDlvyFee}
+          , #{finalPayAmt}
+          , 'Y'
+          , #{regId}
+          , NOW()
+        )
+    </insert>
+
+    <!-- 주문 상세 정보 등록 -->
+    <insert id="insertOrderDetail">
+        /* OrderTrxMapper.insertOrderDetail */
+        INSERT INTO OP_ORD_DTL (
+            ORD_NO
+          , ORD_DTL_SEQ
+          , PROD_NO
+          , PROD_NM
+          , ORD_QTY
+          , ORD_UPRC
+          , ORD_AMT
+          , DC_AMT
+          , DLVY_FEE
+          , PAY_AMT
+          , ORD_DTL_STAT_CD
+          , CLM_NO
+          , ORD_DTL_GB_CD
+          , USE_YN
+          , REG_ID
+          , REG_DTM
+        ) VALUES (
+            #{ordNo}
+          , #{ordDtlSeq}
+          , #{prodNo}
+          , #{prodNm}
+          , #{ordQty}
+          , #{ordUprc}
+          , #{ordAmt}
+          , #{dcAmt}
+          , #{dlvyFee}
+          , #{payAmt}
+          , #{ordDtlStatCd}
+          , NULL
+          , '10'
+          , 'Y'
+          , #{regId}
+          , NOW()
+        )
+    </insert>
+
+    <!-- 주문 배송지 정보 등록 -->
+    <insert id="insertOrderDelivery">
+        /* OrderTrxMapper.insertOrderDelivery */
+        INSERT INTO OP_ORD_DLVY (
+            ORD_NO
+          , DLVY_SEQ
+          , RCVR_NM
+          , RCVR_TEL
+          , ADDR_ZIP
+          , ADDR_BASE
+          , ADDR_DTL
+          , DLVY_MSG
+          , DLVY_STAT_CD
+          , REG_ID
+          , REG_DTM
+        ) VALUES (
+            #{ordNo}
+          , #{dlvySeq}
+          , #{rcvrNm}
+          , #{rcvrTelNo}
+          , #{dlvyZipCd}
+          , #{dlvyAddr}
+          , #{dlvyAddrDtl}
+          , #{dlvyMsg}
+          , '10'
+          , #{regId}
+          , NOW()
+        )
+    </insert>
+
+    <!-- 장바구니 주문 완료 처리 -->
+    <update id="updateCartOrdered">
+        /* OrderTrxMapper.updateCartOrdered */
+        UPDATE CT_CART
+        SET ORD_YN = 'Y'
+          , UPD_DTM = NOW()
+        WHERE CART_NO = #{cartNo}
+    </update>
+
+    <!-- 회원 적립금 사용 처리 -->
+    <update id="updateMemberPointUse">
+        /* OrderTrxMapper.updateMemberPointUse */
+        UPDATE ET_MBR_POINT_SUM
+        SET TOTAL_USE_POINT = TOTAL_USE_POINT + #{usePointAmt}
+          , AVAIL_POINT = AVAIL_POINT - #{usePointAmt}
+          , UPD_DTM = NOW()
+        WHERE MBR_NO = #{mbrNo}
+    </update>
+
+    <!-- 회원 적립금 사용 이력 등록 -->
+    <insert id="insertMemberPointHistory">
+        /* OrderTrxMapper.insertMemberPointHistory */
+        INSERT INTO ET_MBR_POINT_HST (
+            MBR_NO
+          , POINT_SEQ
+          , POINT_GB_CD
+          , POINT_AMT
+          , POINT_RSN
+          , ORD_NO
+          , USE_YN
+          , REG_ID
+          , REG_DTM
+        ) VALUES (
+            #{mbrNo}
+          , (SELECT COALESCE(MAX(POINT_SEQ), 0) + 1 FROM ET_MBR_POINT_HST WHERE MBR_NO = #{mbrNo})
+          , #{pointGbCd}
+          , #{pointAmt}
+          , #{pointRsn}
+          , #{ordNo}
+          , 'Y'
+          , #{regId}
+          , NOW()
+        )
+    </insert>
+
+    <!-- 상품 재고 차감 -->
+    <update id="decreaseProductStock">
+        /* OrderTrxMapper.decreaseProductStock */
+        UPDATE PD_PROD_STK
+        SET AVAIL_STK_QTY = AVAIL_STK_QTY - #{qty}
+          , UPD_DTM = NOW()
+        WHERE PROD_NO = #{prodNo}
+          AND AVAIL_STK_QTY >= #{qty}  -- 재고가 충분한 경우에만 차감
+    </update>
+
+</mapper>
