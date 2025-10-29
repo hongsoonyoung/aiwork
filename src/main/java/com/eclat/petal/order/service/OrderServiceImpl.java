@@ -82,7 +82,7 @@ public class OrderServiceImpl implements OrderService {
         if (usePointAmt.compareTo(BigDecimal.ZERO) > 0) {
             // 적립금 보유 확인
             Map<String, Object> point = memberMapper.selectMemberPoint(mbrNo);
-            BigDecimal availPoint = new BigDecimal(point.get("availPointAmt").toString());
+             BigDecimal availPoint = new BigDecimal(point.get("availpointamt").toString());
             if (availPoint.compareTo(usePointAmt) < 0) {
                 throw new ApiException(ErrorCode.INSUFFICIENT_POINT);
             }
@@ -190,7 +190,7 @@ public class OrderServiceImpl implements OrderService {
             payment.put("ordNo", ordNo);
             payment.put("claimNo", null);
             payment.put("ordDtlGbCd", "10"); // 주문
-            payment.put("payMthdCd", "10"); // 신용카드
+            payment.put("payMthCd", "10"); // 신용카드
             payment.put("payAmt", cardPayAmt);
             payment.put("payStatCd", "10"); // 결제 완료
             payment.put("regId", String.valueOf(mbrNo));
@@ -206,7 +206,7 @@ public class OrderServiceImpl implements OrderService {
             payment.put("ordNo", ordNo);
             payment.put("claimNo", null);
             payment.put("ordDtlGbCd", "10"); // 주문
-            payment.put("payMthdCd", "30"); // 적립금
+            payment.put("payMthCd", "30"); // 적립금
             payment.put("payAmt", usePointAmt);
             payment.put("payStatCd", "10"); // 결제 완료
             payment.put("regId", String.valueOf(mbrNo));
@@ -306,7 +306,7 @@ public class OrderServiceImpl implements OrderService {
         if (usePointAmt.compareTo(BigDecimal.ZERO) > 0) {
             // 적립금 보유 확인
             Map<String, Object> point = memberMapper.selectMemberPoint(mbrNo);
-            BigDecimal availPoint = new BigDecimal(point.get("availPointAmt").toString());
+            BigDecimal availPoint = new BigDecimal(point.get("availpointamt").toString());
             if (availPoint.compareTo(usePointAmt) < 0) {
                 throw new ApiException(ErrorCode.INSUFFICIENT_POINT);
             }

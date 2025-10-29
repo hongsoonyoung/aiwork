@@ -57,7 +57,7 @@
         /* OrderMapper.selectOrderPayment */
         SELECT
             pb.PAY_NO AS payNo
-          , pb.PAY_MTHD_CD AS payMthdCd
+          , pb.PAY_MTH_CD AS payMthdCd
           , cc1.CODE_DTL_NM AS payMthdNm
           , pb.PAY_AMT AS payAmt
           , pb.PAY_STAT_CD AS payStatCd
