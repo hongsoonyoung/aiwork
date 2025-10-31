@@ -49,6 +49,7 @@ public class PaymentController {
         log.info("PG 선택 API 호출: payAmt={}", payAmt);
 
         String pgCd = pgSelectionService.selectPgByWeight();
+        pgCd = "30";
         Map<String, Object> pgInfo = pgSelectionService.getPgInfo(pgCd);
 
         Map<String, Object> result = new HashMap<>();

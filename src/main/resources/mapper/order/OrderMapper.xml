@@ -67,11 +67,10 @@
           , pt.PG_APRV_NO AS pgAprvNo
         FROM PM_PAY_BASE pb
         LEFT JOIN PM_PG_TRX pt ON pb.PAY_NO = pt.PAY_NO AND pt.USE_YN = 'Y'
-        LEFT JOIN CM_CODE_DTL cc1 ON cc1.CODE_GRP_ID = 'PAY_MTHD_CD' AND cc1.CODE_DTL_ID = pb.PAY_MTHD_CD
+        LEFT JOIN CM_CODE_DTL cc1 ON cc1.CODE_GRP_ID = 'PAY_MTH_CD' AND cc1.CODE_DTL_ID = pb.PAY_MTH_CD
         LEFT JOIN CM_CODE_DTL cc2 ON cc2.CODE_GRP_ID = 'PAY_STAT_CD' AND cc2.CODE_DTL_ID = pb.PAY_STAT_CD
         WHERE pb.ORD_NO = #{ordNo}
           AND pb.ORD_DTL_GB_CD = '10'
-          AND pb.USE_YN = 'Y'
         ORDER BY pb.PAY_DTM DESC
         LIMIT 1
     </select>

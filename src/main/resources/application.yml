@@ -45,8 +45,9 @@ payment:
     sign-key: SU5JTElURV9UUklQTEVERVNfS0VZU1RS
   # 나이스페이
   nicepay:
-    client-id: nictest00m
-    secret-key: 33F49GnCMS1mFYlGXisbUDzVf2ATWCl9k3R++d5hDd3Frmuos/XLx8XhXpe+LDYAbpGKZYSwtlyyLOtS/8aD7A==
+    mid: nicepay00m
+    client-id: S2_af4543a0be4d49a98122e01ec2059a56  # 테스트 클라이언트 ID
+    secret-key: f626f889046a4effb5228c488b1f069d
 
 # 서버 설정
 server:

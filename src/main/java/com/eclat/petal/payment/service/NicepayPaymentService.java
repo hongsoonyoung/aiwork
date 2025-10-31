@@ -35,6 +35,9 @@ public class NicepayPaymentService implements PgService {
     @Value("${payment.nicepay.client-id:nictest00m}")
     private String clientId;
 
+    @Value("${payment.nicepay.mid:nicepay00m}")
+    private String mid;
+
     @Value("${payment.nicepay.secret-key:33F49GnCMS1mFYlGXisbUDzVf2ATWCl9k3R++d5hDd3Frmuos/XLx8XhXpe+LDYAbpGKZYSwtlyyLOtS/8aD7A==}")
     private String secretKey;
 
@@ -59,7 +62,7 @@ public class NicepayPaymentService implements PgService {
                 .ordNo(request.getOrdNo())
                 .amount(request.getAmount())
                 .status("READY")
-                .paymentKey(clientId) // Client ID 전달
+                .paymentKey(mid) // Client ID 전달
                 .build();
     }
 
