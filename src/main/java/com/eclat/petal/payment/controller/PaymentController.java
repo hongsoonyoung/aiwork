@@ -109,6 +109,24 @@ public class PaymentController {
         return ApiResponse.success(response);
     }
 
+    @Operation(summary = "나이스페이 SignData 생성", description = "나이스페이 결제를 위한 SHA-256 해시 SignData 생성")
+    @GetMapping("/nicepay/sign")
+    public ApiResponse<Map<String, String>> generateNicepaySignData(
+            @RequestParam String ediDate,
+            @RequestParam String mid,
+            @RequestParam String amt
+    ) {
+        log.info("나이스페이 SignData 생성 API 호출: ediDate={}, mid={}, amt={}", ediDate, mid, amt);
+
+        String signData = nicepayPaymentService.generateSignData(ediDate, mid, amt);
+
+        Map<String, String> result = new HashMap<>();
+        result.put("signData", signData);
+        result.put("ediDate", ediDate);
+
+        return ApiResponse.success(result);
+    }
+
     @Operation(summary = "결제 승인 및 주문 생성", description = "PG 결제 승인 후 주문 생성")
     @PostMapping("/approve-and-order")
     public ApiResponse<OrderCreateResponse> approvePaymentAndCreateOrder(

@@ -76,4 +76,22 @@
         LIMIT 1
     </select>
 
+    <!-- 주문 목록 조회 -->
+    <select id="selectOrderList" resultType="map">
+        /* OrderMapper.selectOrderList */
+        SELECT
+            ob.ORD_NO AS ordNo
+          , ob.ORD_DTM AS ordDt
+          , ob.ORD_STAT_CD AS ordStatCd
+          , cc.CODE_DTL_NM AS ordStatNm
+          , ob.TOTAL_PAY_AMT AS finalPayAmt
+          , (SELECT COUNT(*) FROM OP_ORD_DTL WHERE ORD_NO = ob.ORD_NO AND USE_YN = 'Y') AS productCount
+          , (SELECT PROD_NM FROM OP_ORD_DTL WHERE ORD_NO = ob.ORD_NO AND USE_YN = 'Y' ORDER BY ORD_DTL_SEQ LIMIT 1) AS firstProductNm
+        FROM OP_ORD_BASE ob
+        LEFT JOIN CM_CODE_DTL cc ON cc.CODE_GRP_ID = 'ORD_STAT_CD' AND cc.CODE_DTL_ID = ob.ORD_STAT_CD
+        WHERE ob.MBR_NO = #{mbrNo}
+          AND ob.USE_YN = 'Y'
+        ORDER BY ob.ORD_DTM DESC
+    </select>
+
 </mapper>

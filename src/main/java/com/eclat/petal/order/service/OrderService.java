@@ -4,6 +4,9 @@ import com.eclat.petal.order.dto.OrderCreateRequest;
 import com.eclat.petal.order.dto.OrderCreateResponse;
 import com.eclat.petal.order.dto.OrderDetailResponse;
 
+import java.util.List;
+import java.util.Map;
+
 /**
  * 주문 Service
  * @author Claude
@@ -38,6 +41,13 @@ public interface OrderService {
      */
     OrderCreateResponse createOrderWithPgApproval(Long mbrNo, String ordNo, OrderCreateRequest request,
                                                    String pgPaymentKey, String pgApprovalNo, String pgTxId);
+
+    /**
+     * 주문 목록 조회
+     * @param mbrNo 회원번호
+     * @return 주문 목록
+     */
+    List<Map<String, Object>> getOrderList(Long mbrNo);
 
     /**
      * 주문 상세 조회

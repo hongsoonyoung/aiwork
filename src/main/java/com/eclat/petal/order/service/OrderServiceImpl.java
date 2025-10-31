@@ -271,6 +271,17 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getOrderList(Long mbrNo) {
+        log.debug("주문 목록 조회 시작: mbrNo={}", mbrNo);
+
+        List<Map<String, Object>> orderList = orderMapper.selectOrderList(mbrNo);
+
+        log.info("주문 목록 조회 완료: mbrNo={}, 주문 건수={}", mbrNo, orderList.size());
+        return orderList;
+    }
+
+    @Override
     @Transactional
     public OrderCreateResponse createOrderWithPgApproval(Long mbrNo, String ordNo, OrderCreateRequest request,
                                                           String pgPaymentKey, String pgApprovalNo, String pgTxId) {

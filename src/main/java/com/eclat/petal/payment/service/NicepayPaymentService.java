@@ -13,6 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -35,6 +37,9 @@ public class NicepayPaymentService implements PgService {
 
     @Value("${payment.nicepay.secret-key:33F49GnCMS1mFYlGXisbUDzVf2ATWCl9k3R++d5hDd3Frmuos/XLx8XhXpe+LDYAbpGKZYSwtlyyLOtS/8aD7A==}")
     private String secretKey;
+
+    @Value("${payment.nicepay.merchant-key:EYzu8jGGMfqaDEp76gSckuvnaHHu+bC4opsSN6lHv3b2lurNYkVXrZ7Z1AoqQnXI3eLuaUFyoRNC6FkrzVjceg==}")
+    private String merchantKey;
 
     private static final String NICEPAY_API_URL = "https://api.nicepay.co.kr/v1/";
 
@@ -116,6 +121,41 @@ public class NicepayPaymentService implements PgService {
         } catch (Exception e) {
             log.error("나이스페이 승인 중 오류 발생", e);
             throw new ApiException(ErrorCode.PG_ERROR);
+        }
+    }
+
+    /**
+     * 나이스페이 SignData 생성
+     * SignData = SHA-256(EdiDate + MID + Amt + MerchantKey)
+     * @param ediDate 전문 생성일시 (YYYYMMDDHHMISS)
+     * @param mid 가맹점 ID
+     * @param amt 결제금액
+     * @return SHA-256 해시 결과 (hex string)
+     */
+    public String generateSignData(String ediDate, String mid, String amt) {
+        try {
+            String data = ediDate + mid + amt + merchantKey;
+
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(data.getBytes(StandardCharsets.UTF_8));
+
+            // byte 배열을 hex string으로 변환
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) {
+                    hexString.append('0');
+                }
+                hexString.append(hex);
+            }
+
+            String signData = hexString.toString();
+            log.debug("SignData 생성 완료: ediDate={}, mid={}, amt={}, signData={}", ediDate, mid, amt, signData);
+
+            return signData;
+        } catch (Exception e) {
+            log.error("SignData 생성 실패", e);
+            throw new ApiException(ErrorCode.INTERNAL_SERVER_ERROR, "SignData 생성에 실패했습니다");
         }
     }
 

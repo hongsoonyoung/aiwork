@@ -109,6 +109,28 @@ public class OrderController {
         return ApiResponse.success(result);
     }
 
+    @Operation(summary = "주문 목록 조회", description = "회원의 주문 목록을 조회합니다 (로그인 필요)")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "조회 성공"
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401",
+                    description = "인증 실패"
+            )
+    })
+    @GetMapping("/list")
+    public ApiResponse<List<Map<String, Object>>> getOrderList(
+            Authentication authentication
+    ) {
+        Long mbrNo = Long.parseLong(authentication.getName());
+        log.info("주문 목록 조회 API 호출: mbrNo={}", mbrNo);
+
+        List<Map<String, Object>> result = orderService.getOrderList(mbrNo);
+        return ApiResponse.success(result);
+    }
+
     @Operation(summary = "주문 상세 조회", description = "주문번호로 주문 상세 정보를 조회합니다 (로그인 필요)")
     @Parameter(name = "ordNo", description = "주문번호", required = true, example = "20251028O000001")
     @ApiResponses(value = {

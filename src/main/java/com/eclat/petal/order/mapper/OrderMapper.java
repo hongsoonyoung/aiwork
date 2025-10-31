@@ -34,4 +34,11 @@ public interface OrderMapper {
      * @return 결제 정보
      */
     OrderDetailResponse.PaymentInfo selectOrderPayment(@Param("ordNo") String ordNo);
+
+    /**
+     * 주문 목록 조회
+     * @param mbrNo 회원번호
+     * @return 주문 목록
+     */
+    java.util.List<java.util.Map<String, Object>> selectOrderList(@Param("mbrNo") Long mbrNo);
 }
