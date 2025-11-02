@@ -213,4 +213,15 @@
         WHERE PROD_NO = #{prodNo}
     </update>
 
+    <!-- 특정 원주문 상세의 클레임 수량 합계 조회 -->
+    <select id="selectClaimedQtySum" resultType="Integer">
+        /* OrderTrxMapper.selectClaimedQtySum */
+        SELECT COALESCE(SUM(ABS(ORD_QTY)), 0) AS claimedQtySum
+        FROM OP_ORD_DTL
+        WHERE ORG_ORD_NO = #{ordNo}
+          AND ORG_ORD_DTL_SEQ = #{ordDtlSeq}
+          AND ORD_DTL_GB_CD IN ('10', '20', '30')
+          AND USE_YN = 'Y'
+    </select>
+
 </mapper>

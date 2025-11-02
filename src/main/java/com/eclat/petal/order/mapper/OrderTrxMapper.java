@@ -111,4 +111,12 @@ public interface OrderTrxMapper {
      * @return 수정 건수
      */
     int increaseProductStock(@Param("prodNo") Long prodNo, @Param("qty") int qty);
+
+    /**
+     * 특정 원주문 상세의 클레임 수량 합계 조회
+     * @param ordNo 주문번호
+     * @param ordDtlSeq 원주문상세순번
+     * @return 클레임 수량 합계 (절댓값)
+     */
+    Integer selectClaimedQtySum(@Param("ordNo") String ordNo, @Param("ordDtlSeq") Integer ordDtlSeq);
 }

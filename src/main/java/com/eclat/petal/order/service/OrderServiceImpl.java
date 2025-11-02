@@ -496,19 +496,30 @@ public class OrderServiceImpl implements OrderService {
             }
         }
 
+        // 3. 클레임 가능 수량 검증 (원주문 수량 - 기존 클레임 수량 합계)
         Integer ordQty = (Integer) originalOrder.get("ordQty");
-        if (claimQty > ordQty) {
-            throw new ApiException(ErrorCode.INVALID_PARAMETER, "클레임 수량이 주문 수량을 초과할 수 없습니다.");
+        Integer alreadyClaimedQty = orderTrxMapper.selectClaimedQtySum(ordNo, ordDtlSeq);
+        if (alreadyClaimedQty == null) {
+            alreadyClaimedQty = 0;
         }
 
-        // 3. 클레임번호 생성
+        Integer remainingQty = ordQty - alreadyClaimedQty;
+        if (claimQty > remainingQty) {
+            throw new ApiException(ErrorCode.INVALID_PARAMETER,
+                "클레임 가능 수량을 초과했습니다. (주문수량: " + ordQty + ", 이미 클레임: " + alreadyClaimedQty + ", 남은수량: " + remainingQty + ")");
+        }
+
+        log.debug("클레임 수량 검증 통과: 주문수량={}, 이미클레임={}, 남은수량={}, 요청클레임={}",
+                  ordQty, alreadyClaimedQty, remainingQty, claimQty);
+
+        // 4. 클레임번호 생성
         String clmNo = orderTrxMapper.generateClaimNo();
 
-        // 4. 원주문 상태 업데이트
+        // 5. 원주문 상태 업데이트
         String newStatCd = "10".equals(claimType) ? "40" : "20".equals(claimType) ? "50" : "60"; // 40:취소완료, 50:반품완료, 60:교환완료
         orderTrxMapper.updateOrderDetailStatus(ordNo, ordDtlSeq, newStatCd);
 
-        // 5. 클레임 상세 데이터 생성 (새로운 주문 상세 레코드)
+        // 6. 클레임 상세 데이터 생성 (새로운 주문 상세 레코드)
         Integer maxSeq = orderTrxMapper.selectMaxOrdDtlSeq(ordNo);
         Integer newSeq = (maxSeq != null ? maxSeq : 0) + 1;
 
@@ -542,7 +553,7 @@ public class OrderServiceImpl implements OrderService {
 
         orderTrxMapper.insertOrderDetail(claimDetail);
 
-        // 6. 환불 처리 (결제 정보 조회 후 환불)
+        // 7. 환불 처리 (결제 정보 조회 후 환불)
         List<Map<String, Object>> payments = orderMapper.selectOrderPayments(ordNo);
         for (Map<String, Object> payment : payments) {
             String payMthCd = (String) payment.get("payMthCd");
@@ -579,7 +590,7 @@ public class OrderServiceImpl implements OrderService {
             }
         }
 
-        // 7. 재고 복원 (취소/반품인 경우)
+        // 8. 재고 복원 (취소/반품인 경우)
         if ("10".equals(claimType) || "20".equals(claimType)) {
             Long prodNo = ((Number) originalOrder.get("prodNo")).longValue();
             orderTrxMapper.increaseProductStock(prodNo, claimQty);

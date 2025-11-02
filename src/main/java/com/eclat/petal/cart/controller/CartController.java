@@ -1,6 +1,7 @@
 package com.eclat.petal.cart.controller;
 
 import com.eclat.petal.cart.dto.CartAddRequest;
+import com.eclat.petal.cart.dto.CartAddResponse;
 import com.eclat.petal.cart.dto.CartResponse;
 import com.eclat.petal.cart.dto.CartUpdateRequest;
 import com.eclat.petal.cart.service.CartService;
@@ -37,7 +38,8 @@ public class CartController {
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200",
-                    description = "담기 성공"
+                    description = "담기 성공",
+                    content = @Content(schema = @Schema(implementation = CartAddResponse.class))
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401",
@@ -45,15 +47,16 @@ public class CartController {
             )
     })
     @PostMapping
-    public ApiResponse<Void> addCart(
+    public ApiResponse<CartAddResponse> addCart(
             @RequestBody @Valid CartAddRequest request,
             Authentication authentication
     ) {
         Long mbrNo = Long.parseLong(authentication.getName());
         log.info("장바구니 담기 API 호출: mbrNo={}, prodNo={}", mbrNo, request.getProdNo());
 
-        cartService.addCart(mbrNo, request);
-        return ApiResponse.success(null);
+        Long cartNo = cartService.addCart(mbrNo, request);
+        CartAddResponse response = new CartAddResponse(cartNo);
+        return ApiResponse.success(response);
     }
 
     @Operation(summary = "장바구니 목록 조회", description = "회원의 장바구니 목록을 조회합니다 (로그인 필요)")

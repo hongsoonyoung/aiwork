@@ -31,7 +31,7 @@ public class CartServiceImpl implements CartService {
 
     @Override
     @Transactional
-    public void addCart(Long mbrNo, CartAddRequest request) {
+    public Long addCart(Long mbrNo, CartAddRequest request) {
         log.debug("장바구니 담기 시작: mbrNo={}, prodNo={}, qty={}", mbrNo, request.getProdNo(), request.getCartQty());
 
         // 재고 확인
@@ -43,6 +43,8 @@ public class CartServiceImpl implements CartService {
 
         // 기존에 장바구니에 동일 상품이 있는지 확인
         CartResponse existingCart = cartMapper.selectCartByMbrAndProd(mbrNo, request.getProdNo());
+
+        Long cartNo;
 
         if (existingCart != null) {
             // 기존 상품이 있으면 수량 증가 전에 재고 재확인
@@ -63,6 +65,8 @@ public class CartServiceImpl implements CartService {
             if (updated == 0) {
                 throw new ApiException(ErrorCode.CART_UPDATE_FAILED);
             }
+
+            cartNo = existingCart.getCartNo();
         } else {
             // 신규 등록
             log.debug("새로운 상품 장바구니에 담기");
@@ -76,9 +80,17 @@ public class CartServiceImpl implements CartService {
             if (inserted == 0) {
                 throw new ApiException(ErrorCode.CART_ADD_FAILED);
             }
+
+            // 방금 추가한 장바구니 번호 조회
+            CartResponse newCart = cartMapper.selectCartByMbrAndProd(mbrNo, request.getProdNo());
+            if (newCart == null) {
+                throw new ApiException(ErrorCode.CART_ADD_FAILED);
+            }
+            cartNo = newCart.getCartNo();
         }
 
-        log.info("장바구니 담기 완료: mbrNo={}, prodNo={}", mbrNo, request.getProdNo());
+        log.info("장바구니 담기 완료: mbrNo={}, prodNo={}, cartNo={}", mbrNo, request.getProdNo(), cartNo);
+        return cartNo;
     }
 
     @Override

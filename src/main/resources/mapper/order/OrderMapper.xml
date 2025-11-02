@@ -142,7 +142,14 @@
         WHERE pb.ORD_NO = #{ordNo}
           AND pb.ORD_DTL_GB_CD = '10'
           AND pb.USE_YN = 'Y'
-        ORDER BY pb.PAY_DTM DESC
+        ORDER BY
+            CASE pb.PAY_MTH_CD
+                WHEN '10' THEN 1  -- 신용카드 우선
+                WHEN '20' THEN 2  -- 체크카드
+                WHEN '30' THEN 3  -- 적립금 나중
+                ELSE 4
+            END ASC,
+            pb.PAY_DTM ASC
     </select>
 
 </mapper>

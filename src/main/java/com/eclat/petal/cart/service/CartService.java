@@ -17,8 +17,9 @@ public interface CartService {
      * 장바구니 담기
      * @param mbrNo 회원번호
      * @param request 장바구니 담기 요청
+     * @return 장바구니번호
      */
-    void addCart(Long mbrNo, CartAddRequest request);
+    Long addCart(Long mbrNo, CartAddRequest request);
 
     /**
      * 장바구니 목록 조회
