@@ -71,4 +71,44 @@ public interface OrderTrxMapper {
      * @return 수정 건수
      */
     int decreaseProductStock(@Param("prodNo") Long prodNo, @Param("qty") int qty);
+
+    /**
+     * 클레임번호 생성 (YYYYMMDD + 0 + 시퀀스 6자리)
+     * @return 클레임번호
+     */
+    String generateClaimNo();
+
+    /**
+     * 주문 상세 상태 업데이트
+     * @param ordNo 주문번호
+     * @param ordDtlSeq 주문상세순번
+     * @param ordDtlStatCd 주문상세상태코드
+     * @return 수정 건수
+     */
+    int updateOrderDetailStatus(@Param("ordNo") String ordNo,
+                                  @Param("ordDtlSeq") Integer ordDtlSeq,
+                                  @Param("ordDtlStatCd") String ordDtlStatCd);
+
+    /**
+     * 최대 주문상세순번 조회
+     * @param ordNo 주문번호
+     * @return 최대 순번
+     */
+    Integer selectMaxOrdDtlSeq(@Param("ordNo") String ordNo);
+
+    /**
+     * 회원 적립금 환불 처리
+     * @param mbrNo 회원번호
+     * @param refundAmt 환불 적립금
+     * @return 수정 건수
+     */
+    int updateMemberPointRefund(@Param("mbrNo") Long mbrNo, @Param("refundAmt") BigDecimal refundAmt);
+
+    /**
+     * 상품 재고 증가 (반품/취소)
+     * @param prodNo 상품번호
+     * @param qty 증가 수량
+     * @return 수정 건수
+     */
+    int increaseProductStock(@Param("prodNo") Long prodNo, @Param("qty") int qty);
 }

@@ -55,9 +55,12 @@
           , DC_AMT
           , DLVY_FEE
           , PAY_AMT
-          , ORD_DTL_STAT_CD
+          , ORG_ORD_NO
+          , ORG_ORD_DTL_SEQ
           , CLM_NO
+          , CLM_RSN
           , ORD_DTL_GB_CD
+          , ORD_DTL_STAT_CD
           , USE_YN
           , REG_ID
           , REG_DTM
@@ -72,9 +75,12 @@
           , #{dcAmt}
           , #{dlvyFee}
           , #{payAmt}
+          , #{orgOrdNo, jdbcType=VARCHAR}
+          , #{orgOrdDtlSeq, jdbcType=INTEGER}
+          , #{clmNo, jdbcType=VARCHAR}
+          , #{clmRsn, jdbcType=VARCHAR}
+          , COALESCE(#{ordDtlGbCd}, '10')
           , #{ordDtlStatCd}
-          , NULL
-          , '10'
           , 'Y'
           , #{regId}
           , NOW()
@@ -162,6 +168,49 @@
           , UPD_DTM = NOW()
         WHERE PROD_NO = #{prodNo}
           AND AVAIL_STK_QTY >= #{qty}  -- 재고가 충분한 경우에만 차감
+    </update>
+
+    <!-- 클레임번호 생성 (YYYYMMDD + 0 + 시퀀스 6자리) -->
+    <select id="generateClaimNo" resultType="string">
+        /* OrderTrxMapper.generateClaimNo */
+        SELECT TO_CHAR(NOW(), 'YYYYMMDD') || '0' || LPAD(NEXTVAL('SEQ_CLM_NO')::TEXT, 6, '0')
+    </select>
+
+    <!-- 주문 상세 상태 업데이트 -->
+    <update id="updateOrderDetailStatus">
+        /* OrderTrxMapper.updateOrderDetailStatus */
+        UPDATE OP_ORD_DTL
+        SET ORD_DTL_STAT_CD = #{ordDtlStatCd}
+          , UPD_DTM = NOW()
+        WHERE ORD_NO = #{ordNo}
+          AND ORD_DTL_SEQ = #{ordDtlSeq}
+    </update>
+
+    <!-- 최대 주문상세순번 조회 -->
+    <select id="selectMaxOrdDtlSeq" resultType="int">
+        /* OrderTrxMapper.selectMaxOrdDtlSeq */
+        SELECT COALESCE(MAX(ORD_DTL_SEQ), 0)
+        FROM OP_ORD_DTL
+        WHERE ORD_NO = #{ordNo}
+    </select>
+
+    <!-- 회원 적립금 환불 처리 -->
+    <update id="updateMemberPointRefund">
+        /* OrderTrxMapper.updateMemberPointRefund */
+        UPDATE ET_MBR_POINT_SUM
+        SET TOTAL_SAVE_POINT = TOTAL_SAVE_POINT + #{refundAmt}
+          , AVAIL_POINT = AVAIL_POINT + #{refundAmt}
+          , UPD_DTM = NOW()
+        WHERE MBR_NO = #{mbrNo}
+    </update>
+
+    <!-- 상품 재고 증가 (반품/취소) -->
+    <update id="increaseProductStock">
+        /* OrderTrxMapper.increaseProductStock */
+        UPDATE PD_PROD_STK
+        SET AVAIL_STK_QTY = AVAIL_STK_QTY + #{qty}
+          , UPD_DTM = NOW()
+        WHERE PROD_NO = #{prodNo}
     </update>
 
 </mapper>

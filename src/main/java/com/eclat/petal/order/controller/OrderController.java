@@ -159,4 +159,43 @@ public class OrderController {
         OrderDetailResponse result = orderService.getOrderDetail(ordNo, mbrNo);
         return ApiResponse.success(result);
     }
+
+    @Operation(summary = "클레임 신청", description = "주문 취소/반품/교환 신청 (로그인 필요)")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "신청 성공"
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400",
+                    description = "신청 실패"
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401",
+                    description = "인증 실패"
+            )
+    })
+    @PostMapping("/claim")
+    public ApiResponse<Map<String, String>> createClaim(
+            @RequestBody Map<String, Object> request,
+            Authentication authentication
+    ) {
+        Long mbrNo = Long.parseLong(authentication.getName());
+        String ordNo = (String) request.get("ordNo");
+        Integer ordDtlSeq = (Integer) request.get("ordDtlSeq");
+        Integer claimQty = (Integer) request.get("claimQty");
+        String claimReason = (String) request.get("claimReason");
+        String claimType = (String) request.get("claimType");
+
+        log.info("클레임 신청 API 호출: ordNo={}, ordDtlSeq={}, claimType={}, mbrNo={}",
+                 ordNo, ordDtlSeq, claimType, mbrNo);
+
+        String clmNo = orderService.createClaim(mbrNo, ordNo, ordDtlSeq, claimQty, claimReason, claimType);
+
+        Map<String, String> result = new HashMap<>();
+        result.put("clmNo", clmNo);
+        result.put("message", "클레임이 정상적으로 접수되었습니다.");
+
+        return ApiResponse.success(result);
+    }
 }
