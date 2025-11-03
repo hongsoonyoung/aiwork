@@ -79,18 +79,34 @@
     <select id="selectOrderList" resultType="map">
         /* OrderMapper.selectOrderList */
         SELECT
-            ob.ORD_NO AS ordNo
-          , ob.ORD_DTM AS ordDtm
-          , ob.ORD_STAT_CD AS ordStatCd
-          , cc.CODE_DTL_NM AS ordStatNm
-          , ob.TOTAL_ORD_AMT AS totOrdAmt
-          , ob.TOTAL_DC_AMT AS totDcAmt
-          , ob.TOTAL_DLVY_FEE AS totDlvyFee
-          , ob.TOTAL_PAY_AMT AS finalPayAmt
-          , (SELECT COUNT(*) FROM OP_ORD_DTL WHERE ORD_NO = ob.ORD_NO AND USE_YN = 'Y') AS productCount
-          , (SELECT PROD_NM FROM OP_ORD_DTL WHERE ORD_NO = ob.ORD_NO AND USE_YN = 'Y' ORDER BY ORD_DTL_SEQ LIMIT 1) AS firstProductName
+            ob.ORD_NO AS "ordNo"
+          , ob.ORD_DTM AS "ordDtm"
+          , ob.ORD_STAT_CD AS "ordStatCd"
+          , COALESCE(cc.CODE_DTL_NM, '주문완료') AS "ordStatNm"
+          , COALESCE(ob.TOTAL_ORD_AMT, 0) AS "totOrdAmt"
+          , COALESCE(ob.TOTAL_DC_AMT, 0) AS "totDcAmt"
+          , COALESCE(ob.TOTAL_DLVY_FEE, 0) AS "totDlvyFee"
+          , COALESCE(ob.TOTAL_PAY_AMT, 0) AS "finalPayAmt"
+          , COALESCE((SELECT COUNT(*) FROM OP_ORD_DTL WHERE ORD_NO = ob.ORD_NO AND USE_YN = 'Y'), 0) AS "productCount"
+          , COALESCE(od_first.PROD_NM, '상품') AS "firstProductName"
+          , od_first_img.PROD_IMG_URL AS "firstProductImage"
         FROM OP_ORD_BASE ob
         LEFT JOIN CM_CODE_DTL cc ON cc.CODE_GRP_ID = 'ORD_STAT_CD' AND cc.CODE_DTL_ID = ob.ORD_STAT_CD
+        LEFT JOIN LATERAL (
+            SELECT od.PROD_NM
+            FROM OP_ORD_DTL od
+            WHERE od.ORD_NO = ob.ORD_NO AND od.USE_YN = 'Y'
+            ORDER BY od.ORD_DTL_SEQ
+            LIMIT 1
+        ) od_first ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT pb.PROD_IMG_URL
+            FROM OP_ORD_DTL od2
+            INNER JOIN PD_PROD_BASE pb ON od2.PROD_NO = pb.PROD_NO
+            WHERE od2.ORD_NO = ob.ORD_NO AND od2.USE_YN = 'Y'
+            ORDER BY od2.ORD_DTL_SEQ
+            LIMIT 1
+        ) od_first_img ON TRUE
         WHERE ob.MBR_NO = #{mbrNo}
           AND ob.USE_YN = 'Y'
         ORDER BY ob.ORD_DTM DESC
@@ -100,18 +116,18 @@
     <select id="selectOrderDetailItem" resultType="map">
         /* OrderMapper.selectOrderDetailItem */
         SELECT
-            od.ORD_NO AS ordNo
-          , od.ORD_DTL_SEQ AS ordDtlSeq
-          , od.PROD_NO AS prodNo
-          , od.PROD_NM AS prodNm
-          , od.ORD_QTY AS ordQty
-          , od.ORD_UPRC AS ordUprc
-          , od.ORD_AMT AS ordAmt
-          , od.DC_AMT AS dcAmt
-          , od.DLVY_FEE AS dlvyFee
-          , od.PAY_AMT AS payAmt
-          , od.ORD_DTL_STAT_CD AS ordDtlStatCd
-          , cc.CODE_DTL_NM AS ordDtlStatNm
+            od.ORD_NO AS "ordNo"
+          , od.ORD_DTL_SEQ AS "ordDtlSeq"
+          , od.PROD_NO AS "prodNo"
+          , od.PROD_NM AS "prodNm"
+          , od.ORD_QTY AS "ordQty"
+          , od.ORD_UPRC AS "ordUprc"
+          , od.ORD_AMT AS "ordAmt"
+          , od.DC_AMT AS "dcAmt"
+          , od.DLVY_FEE AS "dlvyFee"
+          , od.PAY_AMT AS "payAmt"
+          , od.ORD_DTL_STAT_CD AS "ordDtlStatCd"
+          , cc.CODE_DTL_NM AS "ordDtlStatNm"
         FROM OP_ORD_DTL od
         LEFT JOIN CM_CODE_DTL cc ON cc.CODE_GRP_ID = 'ORD_DTL_STAT_CD' AND cc.CODE_DTL_ID = od.ORD_DTL_STAT_CD
         INNER JOIN OP_ORD_BASE ob ON od.ORD_NO = ob.ORD_NO
@@ -126,15 +142,15 @@
     <select id="selectOrderPayments" resultType="map">
         /* OrderMapper.selectOrderPayments */
         SELECT
-            pb.PAY_NO AS payNo
-          , pb.PAY_MTH_CD AS payMthCd
-          , cc1.CODE_DTL_NM AS payMthNm
-          , pb.PAY_AMT AS payAmt
-          , pb.PAY_STAT_CD AS payStatCd
-          , cc2.CODE_DTL_NM AS payStatNm
-          , pb.PAY_DTM AS payDtm
-          , pt.PG_TRX_ID AS pgTrxId
-          , pt.PG_APRV_NO AS pgAprvNo
+            pb.PAY_NO AS "payNo"
+          , pb.PAY_MTH_CD AS "payMthCd"
+          , cc1.CODE_DTL_NM AS "payMthNm"
+          , pb.PAY_AMT AS "payAmt"
+          , pb.PAY_STAT_CD AS "payStatCd"
+          , cc2.CODE_DTL_NM AS "payStatNm"
+          , pb.PAY_DTM AS "payDtm"
+          , pt.PG_TRX_ID AS "pgTrxId"
+          , pt.PG_APRV_NO AS "pgAprvNo"
         FROM PM_PAY_BASE pb
         LEFT JOIN PM_PG_TRX pt ON pb.PAY_NO = pt.PAY_NO AND pt.USE_YN = 'Y'
         LEFT JOIN CM_CODE_DTL cc1 ON cc1.CODE_GRP_ID = 'PAY_MTH_CD' AND cc1.CODE_DTL_ID = pb.PAY_MTH_CD

@@ -55,12 +55,8 @@
           , DC_AMT
           , DLVY_FEE
           , PAY_AMT
-          , ORG_ORD_NO
-          , ORG_ORD_DTL_SEQ
-          , CLM_NO
-          , CLM_RSN
-          , ORD_DTL_GB_CD
           , ORD_DTL_STAT_CD
+          , ORD_DTL_GB_CD
           , USE_YN
           , REG_ID
           , REG_DTM
@@ -75,12 +71,8 @@
           , #{dcAmt}
           , #{dlvyFee}
           , #{payAmt}
-          , #{orgOrdNo, jdbcType=VARCHAR}
-          , #{orgOrdDtlSeq, jdbcType=INTEGER}
-          , #{clmNo, jdbcType=VARCHAR}
-          , #{clmRsn, jdbcType=VARCHAR}
-          , COALESCE(#{ordDtlGbCd}, '10')
           , #{ordDtlStatCd}
+          , #{ordDtlGbCd}
           , 'Y'
           , #{regId}
           , NOW()

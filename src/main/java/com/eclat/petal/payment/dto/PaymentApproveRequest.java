@@ -70,4 +70,8 @@ public class PaymentApproveRequest implements Serializable {
 
     @Schema(description = "사용 적립금", example = "0")
     private BigDecimal usePointAmt;
+
+    private String authToken;
+    private String signature;
+    private String txTid;
 }

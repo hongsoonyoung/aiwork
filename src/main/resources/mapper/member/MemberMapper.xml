@@ -139,8 +139,8 @@
     <!-- 회원 적립금 조회 -->
     <select id="selectMemberPoint" resultType="map">
         SELECT
-            MBR_NO AS mbrNo
-          , AVAIL_POINT AS availPointAmt
+            MBR_NO AS "mbrNo"
+          , AVAIL_POINT AS "availPointAmt"
         FROM ET_MBR_POINT_SUM
         WHERE MBR_NO = #{mbrNo}
     </select>
@@ -148,12 +148,12 @@
     <!-- 회원 기본 배송지 조회 -->
     <select id="selectDefaultAddress" resultType="map">
         SELECT
-            MBR_NO AS mbrNo
-          , ADDR_SEQ AS addrSeq
-          , ADDR_ZIP AS addrZip
-          , ADDR_BASE AS addrBase
-          , ADDR_DTL AS addrDtl
-          , DFLT_YN AS dfltAddrYn
+            MBR_NO AS "mbrNo"
+          , ADDR_SEQ AS "addrSeq"
+          , ADDR_ZIP AS "addrZip"
+          , ADDR_BASE AS "addrBase"
+          , ADDR_DTL AS "addrDtl"
+          , DFLT_YN AS "dfltAddrYn"
         FROM ET_MBR_ADDR
         WHERE MBR_NO = #{mbrNo}
           AND DFLT_YN = 'Y'

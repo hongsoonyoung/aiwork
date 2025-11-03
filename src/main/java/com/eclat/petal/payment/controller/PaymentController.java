@@ -49,6 +49,7 @@ public class PaymentController {
         log.info("PG 선택 API 호출: payAmt={}", payAmt);
 
         String pgCd = pgSelectionService.selectPgByWeight();
+        pgCd = "30";
         Map<String, Object> pgInfo = pgSelectionService.getPgInfo(pgCd);
 
         Map<String, Object> result = new HashMap<>();
@@ -123,6 +124,25 @@ public class PaymentController {
         Map<String, String> result = new HashMap<>();
         result.put("signData", signData);
         result.put("ediDate", ediDate);
+
+        return ApiResponse.success(result);
+    }
+
+
+    @Operation(summary = "이니시스 해시 생성", description = "이니시스 결제를 위한 SHA-256 해시 생성")
+    @GetMapping("/inicis/hash")
+    public ApiResponse<Map<String, String>> generateInicisHash(
+            @RequestParam String oid,
+            @RequestParam String price,
+            @RequestParam String timestamp
+    ) {
+        log.info("이니시스 해시 생성 API 호출: oid={}, price={}, timestamp={}", oid, price, timestamp);
+
+        Map<String, String> result = new HashMap<>();
+        //result.put("signature", inicisPaymentService.generateSignature(oid, price, timestamp));
+        //result.put("verification", inicisPaymentService.generateVerification(oid, price, timestamp));
+        //result.put("mKey", inicisPaymentService.generateMKey());
+        result.put("timestamp", timestamp);
 
         return ApiResponse.success(result);
     }

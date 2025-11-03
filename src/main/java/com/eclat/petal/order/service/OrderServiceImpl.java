@@ -82,7 +82,7 @@ public class OrderServiceImpl implements OrderService {
         if (usePointAmt.compareTo(BigDecimal.ZERO) > 0) {
             // 적립금 보유 확인
             Map<String, Object> point = memberMapper.selectMemberPoint(mbrNo);
-             BigDecimal availPoint = new BigDecimal(point.get("availpointamt").toString());
+             BigDecimal availPoint = new BigDecimal(point.get("availPointAmt").toString());
             if (availPoint.compareTo(usePointAmt) < 0) {
                 throw new ApiException(ErrorCode.INSUFFICIENT_POINT);
             }
@@ -130,7 +130,8 @@ public class OrderServiceImpl implements OrderService {
             orderDetail.put("dcAmt", cart.getTotalDcAmt() != null ? cart.getTotalDcAmt() : BigDecimal.ZERO);
             orderDetail.put("dlvyFee", cart.getDlvyFee());
             orderDetail.put("payAmt", cart.getTotalProdAmt().subtract(cart.getTotalDcAmt() != null ? cart.getTotalDcAmt() : BigDecimal.ZERO));
-            orderDetail.put("ordDtlStatCd", "10"); // 주문 완료
+            orderDetail.put("ordDtlStatCd", "10");
+            orderDetail.put("ordDtlGbCd", "10");// 주문 완료
             orderDetail.put("regId", String.valueOf(mbrNo));
 
             int insertedDetail = orderTrxMapper.insertOrderDetail(orderDetail);
@@ -317,7 +318,7 @@ public class OrderServiceImpl implements OrderService {
         if (usePointAmt.compareTo(BigDecimal.ZERO) > 0) {
             // 적립금 보유 확인
             Map<String, Object> point = memberMapper.selectMemberPoint(mbrNo);
-            BigDecimal availPoint = new BigDecimal(point.get("availpointamt").toString());
+            BigDecimal availPoint = new BigDecimal(point.get("availPointAmt").toString());
             if (availPoint.compareTo(usePointAmt) < 0) {
                 throw new ApiException(ErrorCode.INSUFFICIENT_POINT);
             }
@@ -362,6 +363,7 @@ public class OrderServiceImpl implements OrderService {
             orderDetail.put("dcAmt", cart.getTotalDcAmt() != null ? cart.getTotalDcAmt() : BigDecimal.ZERO);
             orderDetail.put("dlvyFee", cart.getDlvyFee());
             orderDetail.put("payAmt", cart.getTotalProdAmt().subtract(cart.getTotalDcAmt() != null ? cart.getTotalDcAmt() : BigDecimal.ZERO));
+            orderDetail.put("ordDtlGbCd", "10");
             orderDetail.put("ordDtlStatCd", "10"); // 주문 완료
             orderDetail.put("regId", String.valueOf(mbrNo));
 

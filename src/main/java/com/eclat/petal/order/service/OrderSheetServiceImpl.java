@@ -48,7 +48,7 @@ public class OrderSheetServiceImpl implements OrderSheetService {
         // 적립금 조회
         Map<String, Object> point = memberMapper.selectMemberPoint(mbrNo);
         BigDecimal availPointAmt = point != null
-            ? new BigDecimal(point.get("availpointamt").toString())
+            ? new BigDecimal(point.get("availPointAmt").toString())
             : BigDecimal.ZERO;
 
         // 장바구니 상품 조회
