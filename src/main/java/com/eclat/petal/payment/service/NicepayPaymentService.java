@@ -162,6 +162,85 @@ public class NicepayPaymentService implements PgService {
         }
     }
 
+    /**
+     * 나이스페이 전용 승인 메서드 (authToken, signature 사용)
+     * @param tid 거래 ID
+     * @param authToken 인증 토큰
+     * @param ediDate 전문 생성일시
+     * @param signature SHA-256 서명
+     * @param ordNo 주문번호
+     * @param amount 결제 금액
+     * @return PG 결제 응답
+     */
+    public PgPaymentResponse approveNicepayPayment(String tid, String authToken, String ediDate,
+                                                     String signature, String ordNo, String amount) {
+        log.debug("나이스페이 승인: tid={}, authToken={}, ediDate={}, signature={}, ordNo={}, amount={}",
+                tid, authToken, ediDate, signature, ordNo, amount);
+
+        try {
+            // 승인 요청 파라미터
+            Map<String, Object> params = new HashMap<>();
+            params.put("tid", tid);
+            params.put("authToken", authToken);
+            params.put("ediDate", ediDate);
+            params.put("signature", signature);
+            params.put("orderId", ordNo);
+            params.put("amt", Integer.parseInt(amount));
+            params.put("mid", mid);
+
+            // HTTP Headers
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.set("Authorization", "Basic " + java.util.Base64.getEncoder()
+                    .encodeToString((clientId + ":" + secretKey).getBytes()));
+
+            HttpEntity<Map<String, Object>> entity = new HttpEntity<>(params, headers);
+
+            // 나이스페이 승인 API 호출
+            String approveUrl = NICEPAY_API_URL + "payments/" + tid;
+            log.info("나이스페이 승인 API 호출: url={}, params={}", approveUrl, params);
+
+            ResponseEntity<String> response = restTemplate.exchange(
+                    approveUrl,
+                    HttpMethod.POST,
+                    entity,
+                    String.class
+            );
+
+            if (response.getStatusCode() == HttpStatus.OK) {
+                Map<String, Object> responseBody = objectMapper.readValue(response.getBody(), Map.class);
+                log.info("나이스페이 승인 응답: {}", responseBody);
+
+                String resultCode = responseBody.get("resultCode").toString();
+                if ("0000".equals(resultCode)) {
+                    log.info("나이스페이 결제 승인 성공: ordNo={}", ordNo);
+
+                    return PgPaymentResponse.builder()
+                            .pgCd("30")
+                            .pgNm("나이스페이")
+                            .paymentKey(tid)
+                            .ordNo(ordNo)
+                            .amount(new BigDecimal(amount))
+                            .status("DONE")
+                            .approvalNo(responseBody.get("authCode") != null ? responseBody.get("authCode").toString() : tid)
+                            .pgTxId(tid)
+                            .method("카드")
+                            .build();
+                } else {
+                    log.error("나이스페이 승인 실패: resultCode={}, resultMsg={}", resultCode, responseBody.get("resultMsg"));
+                    throw new ApiException(ErrorCode.PAYMENT_FAILED);
+                }
+            } else {
+                log.error("나이스페이 승인 실패: statusCode={}", response.getStatusCode());
+                throw new ApiException(ErrorCode.PAYMENT_FAILED);
+            }
+
+        } catch (Exception e) {
+            log.error("나이스페이 승인 중 오류 발생", e);
+            throw new ApiException(ErrorCode.PG_ERROR);
+        }
+    }
+
     @Override
     public PgPaymentResponse cancelPayment(String paymentKey, String cancelReason) {
         log.debug("나이스페이 결제 취소: paymentKey={}, reason={}", paymentKey, cancelReason);

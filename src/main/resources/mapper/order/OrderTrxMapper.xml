@@ -55,8 +55,14 @@
           , DC_AMT
           , DLVY_FEE
           , PAY_AMT
+          , CANCEL_QTY
+          , RETURN_QTY
           , ORD_DTL_STAT_CD
           , ORD_DTL_GB_CD
+          , ORG_ORD_NO
+          , ORG_ORD_DTL_SEQ
+          , CLM_NO
+          , CLM_RSN
           , USE_YN
           , REG_ID
           , REG_DTM
@@ -71,8 +77,14 @@
           , #{dcAmt}
           , #{dlvyFee}
           , #{payAmt}
+          , COALESCE(#{cancelQty}, 0)
+          , COALESCE(#{returnQty}, 0)
           , #{ordDtlStatCd}
           , #{ordDtlGbCd}
+          , #{orgOrdNo}
+          , #{orgOrdDtlSeq}
+          , #{clmNo}
+          , #{clmRsn}
           , 'Y'
           , #{regId}
           , NOW()
@@ -208,12 +220,31 @@
     <!-- 특정 원주문 상세의 클레임 수량 합계 조회 -->
     <select id="selectClaimedQtySum" resultType="Integer">
         /* OrderTrxMapper.selectClaimedQtySum */
-        SELECT COALESCE(SUM(ABS(ORD_QTY)), 0) AS claimedQtySum
+        SELECT COALESCE(CANCEL_QTY, 0) + COALESCE(RETURN_QTY, 0) AS claimedQtySum
         FROM OP_ORD_DTL
-        WHERE ORG_ORD_NO = #{ordNo}
-          AND ORG_ORD_DTL_SEQ = #{ordDtlSeq}
-          AND ORD_DTL_GB_CD IN ('10', '20', '30')
+        WHERE ORD_NO = #{ordNo}
+          AND ORD_DTL_SEQ = #{ordDtlSeq}
           AND USE_YN = 'Y'
     </select>
+
+    <!-- 주문 상세 취소수량 업데이트 -->
+    <update id="updateOrderDetailCnclQty">
+        /* OrderTrxMapper.updateOrderDetailCnclQty */
+        UPDATE OP_ORD_DTL
+        SET CANCEL_QTY = COALESCE(CANCEL_QTY, 0) + #{cnclQty}
+          , UPD_DTM = NOW()
+        WHERE ORD_NO = #{ordNo}
+          AND ORD_DTL_SEQ = #{ordDtlSeq}
+    </update>
+
+    <!-- 주문 상세 반품수량 업데이트 -->
+    <update id="updateOrderDetailRtnQty">
+        /* OrderTrxMapper.updateOrderDetailRtnQty */
+        UPDATE OP_ORD_DTL
+        SET RETURN_QTY = COALESCE(RETURN_QTY, 0) + #{rtnQty}
+          , UPD_DTM = NOW()
+        WHERE ORD_NO = #{ordNo}
+          AND ORD_DTL_SEQ = #{ordDtlSeq}
+    </update>
 
 </mapper>

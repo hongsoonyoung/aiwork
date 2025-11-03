@@ -44,11 +44,14 @@
           , od.DLVY_FEE AS dlvyFee
           , od.ORD_DTL_STAT_CD AS ordDtlStatCd
           , cc.CODE_DTL_NM AS ordDtlStatNm
+          , COALESCE(od.CANCEL_QTY, 0) AS cnclQty
+          , COALESCE(od.RETURN_QTY, 0) AS rtnQty
         FROM OP_ORD_DTL od
         INNER JOIN PD_PROD_BASE pb ON od.PROD_NO = pb.PROD_NO
         LEFT JOIN CM_CODE_DTL cc ON cc.CODE_GRP_ID = 'ORD_DTL_STAT_CD' AND cc.CODE_DTL_ID = od.ORD_DTL_STAT_CD
         WHERE od.ORD_NO = #{ordNo}
           AND od.USE_YN = 'Y'
+          AND od.ORD_DTL_GB_CD = '10'
         ORDER BY od.ORD_DTL_SEQ
     </select>
 
@@ -157,7 +160,6 @@
         LEFT JOIN CM_CODE_DTL cc2 ON cc2.CODE_GRP_ID = 'PAY_STAT_CD' AND cc2.CODE_DTL_ID = pb.PAY_STAT_CD
         WHERE pb.ORD_NO = #{ordNo}
           AND pb.ORD_DTL_GB_CD = '10'
-          AND pb.USE_YN = 'Y'
         ORDER BY
             CASE pb.PAY_MTH_CD
                 WHEN '10' THEN 1  -- 신용카드 우선

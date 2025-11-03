@@ -119,4 +119,26 @@ public interface OrderTrxMapper {
      * @return 클레임 수량 합계 (절댓값)
      */
     Integer selectClaimedQtySum(@Param("ordNo") String ordNo, @Param("ordDtlSeq") Integer ordDtlSeq);
+
+    /**
+     * 주문 상세 취소수량 업데이트
+     * @param ordNo 주문번호
+     * @param ordDtlSeq 주문상세순번
+     * @param cnclQty 취소수량 (증가값)
+     * @return 수정 건수
+     */
+    int updateOrderDetailCnclQty(@Param("ordNo") String ordNo,
+                                   @Param("ordDtlSeq") Integer ordDtlSeq,
+                                   @Param("cnclQty") Integer cnclQty);
+
+    /**
+     * 주문 상세 반품수량 업데이트
+     * @param ordNo 주문번호
+     * @param ordDtlSeq 주문상세순번
+     * @param rtnQty 반품수량 (증가값)
+     * @return 수정 건수
+     */
+    int updateOrderDetailRtnQty(@Param("ordNo") String ordNo,
+                                  @Param("ordDtlSeq") Integer ordDtlSeq,
+                                  @Param("rtnQty") Integer rtnQty);
 }

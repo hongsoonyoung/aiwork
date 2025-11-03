@@ -73,7 +73,10 @@ public class OrderDetailResponse implements Serializable {
     @Schema(description = "주문 상품 목록")
     private List<OrderProductInfo> products;
 
-    @Schema(description = "결제 정보")
+    @Schema(description = "결제 정보 목록")
+    private List<PaymentInfo> payments;
+
+    @Schema(description = "결제 정보 (단일, 하위 호환성)")
     private PaymentInfo payment;
 
     @Getter
@@ -111,6 +114,12 @@ public class OrderDetailResponse implements Serializable {
 
         @Schema(description = "주문상세상태명", example = "주문완료")
         private String ordDtlStatNm;
+
+        @Schema(description = "취소수량", example = "0")
+        private Integer cnclQty;
+
+        @Schema(description = "반품수량", example = "0")
+        private Integer rtnQty;
     }
 
     @Getter

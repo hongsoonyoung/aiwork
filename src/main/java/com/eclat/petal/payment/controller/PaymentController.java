@@ -49,7 +49,6 @@ public class PaymentController {
         log.info("PG 선택 API 호출: payAmt={}", payAmt);
 
         String pgCd = pgSelectionService.selectPgByWeight();
-        pgCd = "30";
         Map<String, Object> pgInfo = pgSelectionService.getPgInfo(pgCd);
 
         Map<String, Object> result = new HashMap<>();
@@ -139,9 +138,9 @@ public class PaymentController {
         log.info("이니시스 해시 생성 API 호출: oid={}, price={}, timestamp={}", oid, price, timestamp);
 
         Map<String, String> result = new HashMap<>();
-        //result.put("signature", inicisPaymentService.generateSignature(oid, price, timestamp));
-        //result.put("verification", inicisPaymentService.generateVerification(oid, price, timestamp));
-        //result.put("mKey", inicisPaymentService.generateMKey());
+        result.put("signature", inicisPaymentService.generateSignature(oid, price, timestamp));
+        result.put("verification", inicisPaymentService.generateVerification(oid, price, timestamp));
+        result.put("mKey", inicisPaymentService.generateMKey());
         result.put("timestamp", timestamp);
 
         return ApiResponse.success(result);
@@ -158,11 +157,30 @@ public class PaymentController {
 
         // 1. PG 결제 승인
         PgService pgService = getPgService(request.getPgCd());
-        PgPaymentResponse pgResponse = pgService.approvePayment(
-                request.getPaymentKey(),
-                request.getOrdNo(),
-                request.getAmount()
-        );
+        PgPaymentResponse pgResponse;
+
+        if ("30".equals(request.getPgCd())) {
+            // 나이스페이: tid, authToken, ediDate, signature 필요
+            String[] parts = request.getPaymentKey().split("\\|");
+            String tid = parts.length > 0 ? parts[0] : request.getTxTid();
+            String authToken = parts.length > 1 ? parts[1] : request.getAuthToken();
+            String ediDate = parts.length > 2 ? parts[2] : "";
+            String signature = request.getSignature();
+
+            log.info("나이스페이 승인 요청: tid={}, authToken={}, ediDate={}, signature={}",
+                    tid, authToken, ediDate, signature);
+
+            // 나이스페이 전용 승인 처리
+            pgResponse = ((NicepayPaymentService) pgService).approveNicepayPayment(
+                    tid, authToken, ediDate, signature, request.getOrdNo(), request.getAmount()
+            );
+        } else {
+            pgResponse = pgService.approvePayment(
+                    request.getPaymentKey(),
+                    request.getOrdNo(),
+                    request.getAmount()
+            );
+        }
 
         log.info("PG 결제 승인 완료: ordNo={}, approvalNo={}", request.getOrdNo(), pgResponse.getApprovalNo());
 

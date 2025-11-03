@@ -184,4 +184,75 @@ public class InicisPaymentService implements PgService {
             throw new ApiException(ErrorCode.PG_ERROR);
         }
     }
+
+    /**
+     * 이니시스 Signature 생성 (SHA-256)
+     * @param oid 주문번호
+     * @param price 결제금액
+     * @param timestamp 타임스탬프
+     * @return Signature
+     */
+    public String generateSignature(String oid, String price, String timestamp) {
+        try {
+            String data = "oid=" + oid + "&price=" + price + "&timestamp=" + timestamp;
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(data.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) hexString.append('0');
+                hexString.append(hex);
+            }
+            return hexString.toString();
+        } catch (Exception e) {
+            log.error("이니시스 Signature 생성 실패", e);
+            throw new ApiException(ErrorCode.PG_ERROR);
+        }
+    }
+
+    /**
+     * 이니시스 Verification 생성 (SHA-256)
+     * @param oid 주문번호
+     * @param price 결제금액
+     * @param timestamp 타임스탬프
+     * @return Verification
+     */
+    public String generateVerification(String oid, String price, String timestamp) {
+        try {
+            String data = "oid=" + oid + "&price=" + price + "&signkey=" + signKey + "&timestamp=" + timestamp;
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(data.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) hexString.append('0');
+                hexString.append(hex);
+            }
+            return hexString.toString();
+        } catch (Exception e) {
+            log.error("이니시스 Verification 생성 실패", e);
+            throw new ApiException(ErrorCode.PG_ERROR);
+        }
+    }
+
+    /**
+     * 이니시스 MKey 생성 (SHA-256)
+     * @return MKey
+     */
+    public String generateMKey() {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(signKey.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) hexString.append('0');
+                hexString.append(hex);
+            }
+            return hexString.toString();
+        } catch (Exception e) {
+            log.error("이니시스 MKey 생성 실패", e);
+            throw new ApiException(ErrorCode.PG_ERROR);
+        }
+    }
 }

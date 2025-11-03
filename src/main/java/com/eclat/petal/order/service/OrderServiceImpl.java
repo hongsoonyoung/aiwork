@@ -244,8 +244,24 @@ public class OrderServiceImpl implements OrderService {
         // 2. 주문 상품 목록 조회
         List<OrderDetailResponse.OrderProductInfo> products = orderMapper.selectOrderProducts(ordNo);
 
-        // 3. 결제 정보 조회
-        OrderDetailResponse.PaymentInfo payment = orderMapper.selectOrderPayment(ordNo);
+        // 3. 결제 정보 목록 조회 (복수 결제 지원: 카드 + 적립금)
+        List<Map<String, Object>> paymentMaps = orderMapper.selectOrderPayments(ordNo);
+        List<OrderDetailResponse.PaymentInfo> payments = paymentMaps.stream()
+                .map(pm -> OrderDetailResponse.PaymentInfo.builder()
+                        .payNo(pm.get("payNo") != null ? ((Number) pm.get("payNo")).longValue() : null)
+                        .payMthdCd((String) pm.get("payMthCd"))
+                        .payMthdNm((String) pm.get("payMthNm"))
+                        .payAmt(pm.get("payAmt") != null ? new BigDecimal(pm.get("payAmt").toString()) : BigDecimal.ZERO)
+                        .payStatCd((String) pm.get("payStatCd"))
+                        .payStatNm((String) pm.get("payStatNm"))
+                        .payDtm(pm.get("payDtm") != null ? java.time.LocalDateTime.parse(pm.get("payDtm").toString().replace(" ", "T")) : null)
+                        .pgTrxId((String) pm.get("pgTrxId"))
+                        .pgAprvNo((String) pm.get("pgAprvNo"))
+                        .build())
+                .toList();
+
+        // 하위 호환성: 첫 번째 결제 정보를 단일 payment로 설정
+        OrderDetailResponse.PaymentInfo payment = payments.isEmpty() ? null : payments.get(0);
 
         // 4. 응답 조합
         OrderDetailResponse response = OrderDetailResponse.builder()
@@ -264,6 +280,7 @@ public class OrderServiceImpl implements OrderService {
                 .dlvyZipCd(orderDetail.getDlvyZipCd())
                 .dlvyMsg(orderDetail.getDlvyMsg())
                 .products(products)
+                .payments(payments)
                 .payment(payment)
                 .build();
 
@@ -500,28 +517,34 @@ public class OrderServiceImpl implements OrderService {
 
         // 3. 클레임 가능 수량 검증 (원주문 수량 - 기존 클레임 수량 합계)
         Integer ordQty = (Integer) originalOrder.get("ordQty");
-        Integer alreadyClaimedQty = orderTrxMapper.selectClaimedQtySum(ordNo, ordDtlSeq);
-        if (alreadyClaimedQty == null) {
-            alreadyClaimedQty = 0;
-        }
-
-        Integer remainingQty = ordQty - alreadyClaimedQty;
-        if (claimQty > remainingQty) {
-            throw new ApiException(ErrorCode.INVALID_PARAMETER,
-                "클레임 가능 수량을 초과했습니다. (주문수량: " + ordQty + ", 이미 클레임: " + alreadyClaimedQty + ", 남은수량: " + remainingQty + ")");
-        }
-
-        log.debug("클레임 수량 검증 통과: 주문수량={}, 이미클레임={}, 남은수량={}, 요청클레임={}",
-                  ordQty, alreadyClaimedQty, remainingQty, claimQty);
+//        Integer alreadyClaimedQty = orderTrxMapper.selectClaimedQtySum(ordNo, ordDtlSeq);
+//        if (alreadyClaimedQty == null) {
+//            alreadyClaimedQty = 0;
+//        }
+//
+//        Integer remainingQty = ordQty - alreadyClaimedQty;
+//        if (claimQty > remainingQty) {
+//            throw new ApiException(ErrorCode.INVALID_PARAMETER,
+//                "클레임 가능 수량을 초과했습니다. (주문수량: " + ordQty + ", 이미 클레임: " + alreadyClaimedQty + ", 남은수량: " + remainingQty + ")");
+//        }
+//
+//        log.debug("클레임 수량 검증 통과: 주문수량={}, 이미클레임={}, 남은수량={}, 요청클레임={}",
+//                  ordQty, alreadyClaimedQty, remainingQty, claimQty);
 
         // 4. 클레임번호 생성
         String clmNo = orderTrxMapper.generateClaimNo();
 
-        // 5. 원주문 상태 업데이트
-        String newStatCd = "10".equals(claimType) ? "40" : "20".equals(claimType) ? "50" : "60"; // 40:취소완료, 50:반품완료, 60:교환완료
-        orderTrxMapper.updateOrderDetailStatus(ordNo, ordDtlSeq, newStatCd);
+        // 5. 원주문 레코드 업데이트 - cncl_qty 또는 rtn_qty 증가 (상태는 변경 안 함)
+        if ("10".equals(claimType)) {
+            // 취소: cncl_qty 증가
+            orderTrxMapper.updateOrderDetailCnclQty(ordNo, ordDtlSeq, claimQty);
+        } else if ("20".equals(claimType)) {
+            // 반품: rtn_qty 증가
+            orderTrxMapper.updateOrderDetailRtnQty(ordNo, ordDtlSeq, claimQty);
+        }
+        // 원주문 진행상태는 변경하지 않음
 
-        // 6. 클레임 상세 데이터 생성 (새로운 주문 상세 레코드)
+        // 6. 클레임 상세 데이터 생성 (새로운 주문 처리 순번)
         Integer maxSeq = orderTrxMapper.selectMaxOrdDtlSeq(ordNo);
         Integer newSeq = (maxSeq != null ? maxSeq : 0) + 1;
 
@@ -539,17 +562,19 @@ public class OrderServiceImpl implements OrderService {
         claimDetail.put("ordDtlSeq", newSeq);
         claimDetail.put("prodNo", originalOrder.get("prodNo"));
         claimDetail.put("prodNm", originalOrder.get("prodNm"));
-        claimDetail.put("ordQty", -claimQty); // 음수로 저장
+        claimDetail.put("ordQty", claimQty); // 양수로 저장
         claimDetail.put("ordUprc", originalOrder.get("ordUprc"));
-        claimDetail.put("ordAmt", claimOrdAmt.negate()); // 음수로 저장
-        claimDetail.put("dcAmt", claimDcAmt.negate()); // 음수로 저장
+        claimDetail.put("ordAmt", claimOrdAmt); // 양수로 저장
+        claimDetail.put("dcAmt", claimDcAmt); // 양수로 저장
         claimDetail.put("dlvyFee", BigDecimal.ZERO);
-        claimDetail.put("payAmt", claimPayAmt.negate()); // 음수로 저장
+        claimDetail.put("payAmt", claimPayAmt); // 양수로 저장
+        claimDetail.put("cancelQty", 0);
+        claimDetail.put("returnQty", 0);
         claimDetail.put("orgOrdNo", ordNo);
         claimDetail.put("orgOrdDtlSeq", ordDtlSeq);
         claimDetail.put("clmNo", clmNo);
         claimDetail.put("ordDtlGbCd", claimType); // 10:취소, 20:반품, 30:교환
-        claimDetail.put("ordDtlStatCd", newStatCd);
+        claimDetail.put("ordDtlStatCd", "10".equals(claimType) ? "40" : "20".equals(claimType) ? "50" : "60");
         claimDetail.put("clmRsn", claimReason);
         claimDetail.put("regId", String.valueOf(mbrNo));
 
