@@ -110,6 +110,7 @@ public class OrderServiceImpl implements OrderService {
 
         // 5. 주문 상세 정보 등록 및 재고 차감 (상품별)
         int ordDtlSeq = 1;
+        int ordGoodsSeq = 1;
         for (CartResponse cart : orderProducts) {
             // 재고 체크
             Integer availableStock = productMapper.selectProductStock(cart.getProdNo());
@@ -122,6 +123,8 @@ public class OrderServiceImpl implements OrderService {
             Map<String, Object> orderDetail = new HashMap<>();
             orderDetail.put("ordNo", ordNo);
             orderDetail.put("ordDtlSeq", ordDtlSeq++);
+            orderDetail.put("ordGoodsSeq", String.valueOf(ordGoodsSeq++));
+            orderDetail.put("ordProcSeq", "1");
             orderDetail.put("prodNo", cart.getProdNo());
             orderDetail.put("prodNm", cart.getProdNm());
             orderDetail.put("ordQty", cart.getCartQty());
@@ -360,6 +363,7 @@ public class OrderServiceImpl implements OrderService {
 
         // 4. 주문 상세 정보 등록 및 재고 차감 (상품별)
         int ordDtlSeq = 1;
+        int ordGoodsSeq = 1;
         for (CartResponse cart : orderProducts) {
             // 재고 체크
             Integer availableStock = productMapper.selectProductStock(cart.getProdNo());
@@ -372,6 +376,8 @@ public class OrderServiceImpl implements OrderService {
             Map<String, Object> orderDetail = new HashMap<>();
             orderDetail.put("ordNo", ordNo);
             orderDetail.put("ordDtlSeq", ordDtlSeq++);
+            orderDetail.put("ordGoodsSeq", String.valueOf(ordGoodsSeq++));
+            orderDetail.put("ordProcSeq", "1");
             orderDetail.put("prodNo", cart.getProdNo());
             orderDetail.put("prodNm", cart.getProdNm());
             orderDetail.put("ordQty", cart.getCartQty());
@@ -497,60 +503,62 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
-    public String createClaim(Long mbrNo, String ordNo, Integer ordDtlSeq, Integer claimQty, String claimReason, String claimType) {
-        log.debug("클레임 신청 시작: ordNo={}, ordDtlSeq={}, claimType={}, mbrNo={}", ordNo, ordDtlSeq, claimType, mbrNo);
+    public String createClaim(Long mbrNo, String ordNo, String ordGoodsSeq, String ordProcSeq, Integer claimQty, String claimReason, String claimType) {
+        log.debug("클레임 신청 시작: ordNo={}, ordGoodsSeq={}, ordProcSeq={}, claimType={}, mbrNo={}",
+                 ordNo, ordGoodsSeq, ordProcSeq, claimType, mbrNo);
 
         // 1. 원주문 상세 조회 및 권한 검증
-        Map<String, Object> originalOrder = orderMapper.selectOrderDetailItem(ordNo, ordDtlSeq, mbrNo);
+        Map<String, Object> params = new HashMap<>();
+        params.put("ordNo", ordNo);
+        params.put("ordGoodsSeq", ordGoodsSeq);
+        params.put("ordProcSeq", ordProcSeq);
+        params.put("mbrNo", mbrNo);
+
+        Map<String, Object> originalOrder = orderMapper.selectOrderDetailItem(ordNo, ordGoodsSeq, ordProcSeq, mbrNo);
         if (originalOrder == null) {
             throw new ApiException(ErrorCode.ORDER_NOT_FOUND, "주문 내역을 찾을 수 없습니다.");
         }
 
         // 2. 클레임 가능 상태 검증
         String ordDtlStatCd = (String) originalOrder.get("ordDtlStatCd");
-        if ("10".equals(claimType) || "20".equals(claimType)) {
-            // 취소, 배송준비중만 가능
+        if ("10".equals(claimType)) {
+            // 취소: 주문완료, 상품준비중만 가능
             if (!"10".equals(ordDtlStatCd) && !"20".equals(ordDtlStatCd)) {
                 throw new ApiException(ErrorCode.INVALID_PARAMETER, "취소 가능한 상태가 아닙니다.");
             }
+        } else if ("20".equals(claimType)) {
+            // 반품: 배송중, 배송완료만 가능
+            if (!"30".equals(ordDtlStatCd) && !"40".equals(ordDtlStatCd)) {
+                throw new ApiException(ErrorCode.INVALID_PARAMETER, "반품 가능한 상태가 아닙니다.");
+            }
         }
 
-        // 3. 클레임 가능 수량 검증 (원주문 수량 - 기존 클레임 수량 합계)
         Integer ordQty = (Integer) originalOrder.get("ordQty");
-//        Integer alreadyClaimedQty = orderTrxMapper.selectClaimedQtySum(ordNo, ordDtlSeq);
-//        if (alreadyClaimedQty == null) {
-//            alreadyClaimedQty = 0;
-//        }
-//
-//        Integer remainingQty = ordQty - alreadyClaimedQty;
-//        if (claimQty > remainingQty) {
-//            throw new ApiException(ErrorCode.INVALID_PARAMETER,
-//                "클레임 가능 수량을 초과했습니다. (주문수량: " + ordQty + ", 이미 클레임: " + alreadyClaimedQty + ", 남은수량: " + remainingQty + ")");
-//        }
-//
-//        log.debug("클레임 수량 검증 통과: 주문수량={}, 이미클레임={}, 남은수량={}, 요청클레임={}",
-//                  ordQty, alreadyClaimedQty, remainingQty, claimQty);
 
-        // 4. 클레임번호 생성
+        // 3. 클레임번호 생성
         String clmNo = orderTrxMapper.generateClaimNo();
 
-        // 5. 원주문 레코드 업데이트 - cncl_qty 또는 rtn_qty 증가 (상태는 변경 안 함)
-        if ("10".equals(claimType)) {
-            // 취소: cncl_qty 증가
-            orderTrxMapper.updateOrderDetailCnclQty(ordNo, ordDtlSeq, claimQty);
-        } else if ("20".equals(claimType)) {
-            // 반품: rtn_qty 증가
-            orderTrxMapper.updateOrderDetailRtnQty(ordNo, ordDtlSeq, claimQty);
-        }
-        // 원주문 진행상태는 변경하지 않음
+        // 4. 원주문 레코드 업데이트 - cancel_qty 또는 return_qty 증가
+        Map<String, Object> updateParams = new HashMap<>();
+        updateParams.put("ordNo", ordNo);
+        updateParams.put("ordGoodsSeq", ordGoodsSeq);
+        updateParams.put("ordProcSeq", ordProcSeq);
 
-        // 6. 클레임 상세 데이터 생성 (새로운 주문 처리 순번)
+        if ("10".equals(claimType)) {
+            updateParams.put("cnclQty", claimQty);
+            orderTrxMapper.updateOrderDetailCnclQty(updateParams);
+        } else if ("20".equals(claimType)) {
+            updateParams.put("rtnQty", claimQty);
+            orderTrxMapper.updateOrderDetailRtnQty(updateParams);
+        }
+
+        // 5. 클레임 상세 데이터 생성 (ord_proc_seq 증가)
         Integer maxSeq = orderTrxMapper.selectMaxOrdDtlSeq(ordNo);
-        Integer newSeq = (maxSeq != null ? maxSeq : 0) + 1;
+        Integer newOrdDtlSeq = (maxSeq != null ? maxSeq : 0) + 1;
+        Integer newOrdProcSeq = Integer.parseInt(ordProcSeq) + 1;
 
         BigDecimal ordAmt = new BigDecimal(originalOrder.get("ordAmt").toString());
         BigDecimal dcAmt = originalOrder.get("dcAmt") != null ? new BigDecimal(originalOrder.get("dcAmt").toString()) : BigDecimal.ZERO;
-        BigDecimal dlvyFee = originalOrder.get("dlvyFee") != null ? new BigDecimal(originalOrder.get("dlvyFee").toString()) : BigDecimal.ZERO;
 
         // 부분 클레임인 경우 금액 계산
         BigDecimal claimOrdAmt = ordAmt.divide(new BigDecimal(ordQty), 2, java.math.RoundingMode.HALF_UP).multiply(new BigDecimal(claimQty));
@@ -559,34 +567,32 @@ public class OrderServiceImpl implements OrderService {
 
         Map<String, Object> claimDetail = new HashMap<>();
         claimDetail.put("ordNo", ordNo);
-        claimDetail.put("ordDtlSeq", newSeq);
+        claimDetail.put("ordDtlSeq", newOrdDtlSeq);
+        claimDetail.put("ordGoodsSeq", ordGoodsSeq);
+        claimDetail.put("ordProcSeq", String.valueOf(newOrdProcSeq));
         claimDetail.put("prodNo", originalOrder.get("prodNo"));
         claimDetail.put("prodNm", originalOrder.get("prodNm"));
-        claimDetail.put("ordQty", claimQty); // 양수로 저장
+        claimDetail.put("ordQty", claimQty);
         claimDetail.put("ordUprc", originalOrder.get("ordUprc"));
-        claimDetail.put("ordAmt", claimOrdAmt); // 양수로 저장
-        claimDetail.put("dcAmt", claimDcAmt); // 양수로 저장
+        claimDetail.put("ordAmt", claimOrdAmt);
+        claimDetail.put("dcAmt", claimDcAmt);
         claimDetail.put("dlvyFee", BigDecimal.ZERO);
-        claimDetail.put("payAmt", claimPayAmt); // 양수로 저장
+        claimDetail.put("payAmt", claimPayAmt);
         claimDetail.put("cancelQty", 0);
         claimDetail.put("returnQty", 0);
-        claimDetail.put("orgOrdNo", ordNo);
-        claimDetail.put("orgOrdDtlSeq", ordDtlSeq);
         claimDetail.put("clmNo", clmNo);
-        claimDetail.put("ordDtlGbCd", claimType); // 10:취소, 20:반품, 30:교환
+        claimDetail.put("ordDtlGbCd", claimType);
         claimDetail.put("ordDtlStatCd", "10".equals(claimType) ? "40" : "20".equals(claimType) ? "50" : "60");
-        claimDetail.put("clmRsn", claimReason);
         claimDetail.put("regId", String.valueOf(mbrNo));
 
         orderTrxMapper.insertOrderDetail(claimDetail);
 
-        // 7. 환불 처리 (결제 정보 조회 후 환불)
+        // 6. 환불 처리
         List<Map<String, Object>> payments = orderMapper.selectOrderPayments(ordNo);
         for (Map<String, Object> payment : payments) {
             String payMthCd = (String) payment.get("payMthCd");
             BigDecimal payAmt = new BigDecimal(payment.get("payAmt").toString());
 
-            // 클레임 금액만큼 비율로 계산
             BigDecimal refundAmt = claimPayAmt.multiply(payAmt).divide(
                 new BigDecimal(originalOrder.get("payAmt").toString()), 2, java.math.RoundingMode.HALF_UP
             );
@@ -597,27 +603,27 @@ public class OrderServiceImpl implements OrderService {
 
                 Map<String, Object> pointHistory = new HashMap<>();
                 pointHistory.put("mbrNo", mbrNo);
-                pointHistory.put("pointGbCd", "10"); // 적립
+                pointHistory.put("pointGbCd", "10");
                 pointHistory.put("pointAmt", refundAmt);
-                pointHistory.put("pointRsn", "주문 취소 환불");
+                pointHistory.put("pointRsn", "주문 취소/반품 환불");
                 pointHistory.put("ordNo", ordNo);
                 pointHistory.put("regId", String.valueOf(mbrNo));
                 orderTrxMapper.insertMemberPointHistory(pointHistory);
             } else if ("10".equals(payMthCd)) {
-                // 카드 환불 (실제 PG 취소는 별도 처리 필요)
+                // 카드 환불
                 Map<String, Object> refundPayment = new HashMap<>();
                 refundPayment.put("ordNo", ordNo);
                 refundPayment.put("clmNo", clmNo);
                 refundPayment.put("ordDtlGbCd", claimType);
                 refundPayment.put("payMthCd", payMthCd);
                 refundPayment.put("payAmt", refundAmt.negate());
-                refundPayment.put("payStatCd", "20"); // 환불완료
+                refundPayment.put("payStatCd", "20");
                 refundPayment.put("regId", String.valueOf(mbrNo));
                 paymentTrxMapper.insertPaymentBase(refundPayment);
             }
         }
 
-        // 8. 재고 복원 (취소/반품인 경우)
+        // 7. 재고 복원
         if ("10".equals(claimType) || "20".equals(claimType)) {
             Long prodNo = ((Number) originalOrder.get("prodNo")).longValue();
             orderTrxMapper.increaseProductStock(prodNo, claimQty);

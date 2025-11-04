@@ -61,11 +61,12 @@ public interface OrderService {
      * 클레임 신청 (주문 취소/반품/교환)
      * @param mbrNo 회원번호
      * @param ordNo 주문번호
-     * @param ordDtlSeq 주문상세순번
+     * @param ordGoodsSeq 주문상품순번
+     * @param ordProcSeq 주문처리순번
      * @param claimQty 클레임 수량
      * @param claimReason 클레임 사유
      * @param claimType 클레임 유형 (10:취소, 20:반품, 30:교환)
      * @return 클레임번호
      */
-    String createClaim(Long mbrNo, String ordNo, Integer ordDtlSeq, Integer claimQty, String claimReason, String claimType);
+    String createClaim(Long mbrNo, String ordNo, String ordGoodsSeq, String ordProcSeq, Integer claimQty, String claimReason, String claimType);
 }

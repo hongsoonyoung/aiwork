@@ -164,8 +164,15 @@ public class PaymentController {
             String[] parts = request.getPaymentKey().split("\\|");
             String tid = parts.length > 0 ? parts[0] : request.getTxTid();
             String authToken = parts.length > 1 ? parts[1] : request.getAuthToken();
-            String ediDate = parts.length > 2 ? parts[2] : "";
+            String ediDate = parts.length > 2 && parts[2] != null && !parts[2].isEmpty()
+                ? parts[2]
+                : java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
             String signature = request.getSignature();
+
+            // signature가 없으면 생성
+            if (signature == null || signature.isEmpty()) {
+                signature = nicepayPaymentService.generateSignData(ediDate, "nicepay00m", request.getAmount());
+            }
 
             log.info("나이스페이 승인 요청: tid={}, authToken={}, ediDate={}, signature={}",
                     tid, authToken, ediDate, signature);

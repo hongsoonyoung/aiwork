@@ -182,15 +182,16 @@ public class OrderController {
     ) {
         Long mbrNo = Long.parseLong(authentication.getName());
         String ordNo = (String) request.get("ordNo");
-        Integer ordDtlSeq = (Integer) request.get("ordDtlSeq");
+        String ordGoodsSeq = (String) request.get("ordGoodsSeq");
+        String ordProcSeq = (String) request.get("ordProcSeq");
         Integer claimQty = (Integer) request.get("claimQty");
         String claimReason = (String) request.get("claimReason");
         String claimType = (String) request.get("claimType");
 
-        log.info("클레임 신청 API 호출: ordNo={}, ordDtlSeq={}, claimType={}, mbrNo={}",
-                 ordNo, ordDtlSeq, claimType, mbrNo);
+        log.info("클레임 신청 API 호출: ordNo={}, ordGoodsSeq={}, ordProcSeq={}, claimType={}, mbrNo={}",
+                 ordNo, ordGoodsSeq, ordProcSeq, claimType, mbrNo);
 
-        String clmNo = orderService.createClaim(mbrNo, ordNo, ordDtlSeq, claimQty, claimReason, claimType);
+        String clmNo = orderService.createClaim(mbrNo, ordNo, ordGoodsSeq, ordProcSeq, claimQty, claimReason, claimType);
 
         Map<String, String> result = new HashMap<>();
         result.put("clmNo", clmNo);

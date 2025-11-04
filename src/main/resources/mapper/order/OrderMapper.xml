@@ -36,6 +36,8 @@
         /* OrderMapper.selectOrderProducts */
         SELECT
             od.ORD_DTL_SEQ AS ordDtlSeq
+          , od.ORD_GOODS_SEQ AS ordGoodsSeq
+          , od.ORD_PROC_SEQ AS ordProcSeq
           , od.PROD_NO AS prodNo
           , pb.PROD_NM AS prodNm
           , od.ORD_QTY AS ordQty
@@ -52,7 +54,7 @@
         WHERE od.ORD_NO = #{ordNo}
           AND od.USE_YN = 'Y'
           AND od.ORD_DTL_GB_CD = '10'
-        ORDER BY od.ORD_DTL_SEQ
+        ORDER BY od.ORD_GOODS_SEQ, od.ORD_PROC_SEQ
     </select>
 
     <!-- 주문 결제 정보 조회 -->
@@ -121,6 +123,8 @@
         SELECT
             od.ORD_NO AS "ordNo"
           , od.ORD_DTL_SEQ AS "ordDtlSeq"
+          , od.ORD_GOODS_SEQ AS "ordGoodsSeq"
+          , od.ORD_PROC_SEQ AS "ordProcSeq"
           , od.PROD_NO AS "prodNo"
           , od.PROD_NM AS "prodNm"
           , od.ORD_QTY AS "ordQty"
@@ -135,7 +139,8 @@
         LEFT JOIN CM_CODE_DTL cc ON cc.CODE_GRP_ID = 'ORD_DTL_STAT_CD' AND cc.CODE_DTL_ID = od.ORD_DTL_STAT_CD
         INNER JOIN OP_ORD_BASE ob ON od.ORD_NO = ob.ORD_NO
         WHERE od.ORD_NO = #{ordNo}
-          AND od.ORD_DTL_SEQ = #{ordDtlSeq}
+          AND od.ORD_GOODS_SEQ = #{ordGoodsSeq}
+          AND od.ORD_PROC_SEQ = #{ordProcSeq}
           AND ob.MBR_NO = #{mbrNo}
           AND od.USE_YN = 'Y'
           AND ob.USE_YN = 'Y'

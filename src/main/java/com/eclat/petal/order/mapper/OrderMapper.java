@@ -45,12 +45,14 @@ public interface OrderMapper {
     /**
      * 주문 상세 항목 조회 (클레임용)
      * @param ordNo 주문번호
-     * @param ordDtlSeq 주문상세순번
+     * @param ordGoodsSeq 주문상품순번
+     * @param ordProcSeq 주문처리순번
      * @param mbrNo 회원번호
      * @return 주문 상세 항목
      */
     java.util.Map<String, Object> selectOrderDetailItem(@Param("ordNo") String ordNo,
-                                                          @Param("ordDtlSeq") Integer ordDtlSeq,
+                                                          @Param("ordGoodsSeq") String ordGoodsSeq,
+                                                          @Param("ordProcSeq") String ordProcSeq,
                                                           @Param("mbrNo") Long mbrNo);
 
     /**

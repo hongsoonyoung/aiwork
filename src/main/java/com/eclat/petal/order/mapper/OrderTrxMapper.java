@@ -122,23 +122,15 @@ public interface OrderTrxMapper {
 
     /**
      * 주문 상세 취소수량 업데이트
-     * @param ordNo 주문번호
-     * @param ordDtlSeq 주문상세순번
-     * @param cnclQty 취소수량 (증가값)
+     * @param params ordNo, ordGoodsSeq, ordProcSeq, cnclQty
      * @return 수정 건수
      */
-    int updateOrderDetailCnclQty(@Param("ordNo") String ordNo,
-                                   @Param("ordDtlSeq") Integer ordDtlSeq,
-                                   @Param("cnclQty") Integer cnclQty);
+    int updateOrderDetailCnclQty(Map<String, Object> params);
 
     /**
      * 주문 상세 반품수량 업데이트
-     * @param ordNo 주문번호
-     * @param ordDtlSeq 주문상세순번
-     * @param rtnQty 반품수량 (증가값)
+     * @param params ordNo, ordGoodsSeq, ordProcSeq, rtnQty
      * @return 수정 건수
      */
-    int updateOrderDetailRtnQty(@Param("ordNo") String ordNo,
-                                  @Param("ordDtlSeq") Integer ordDtlSeq,
-                                  @Param("rtnQty") Integer rtnQty);
+    int updateOrderDetailRtnQty(Map<String, Object> params);
 }
