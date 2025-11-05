@@ -16,7 +16,7 @@
           , ob.TOTAL_ORD_AMT AS totOrdAmt
           , ob.TOTAL_DC_AMT AS totDcAmt
           , ob.TOTAL_DLVY_FEE AS totDlvyFee
-          , ob.TOTAL_PAY_AMT AS finalPayAmt
+          , ob.TOTAL_ORD_AMT + ob.TOTAL_DLVY_FEE - ob.TOTAL_DC_AMT AS finalPayAmt
           , od.RCVR_NM AS rcvrNm
           , od.RCVR_TEL AS rcvrTelNo
           , od.ADDR_BASE AS dlvyAddr
@@ -25,7 +25,7 @@
           , od.DLVY_MSG AS dlvyMsg
         FROM OP_ORD_BASE ob
         INNER JOIN OP_ORD_DLVY od ON ob.ORD_NO = od.ORD_NO AND od.DLVY_SEQ = 1
-        LEFT JOIN CM_CODE_DTL cc1 ON cc1.CODE_GRP_ID = 'ORD_STAT_CD' AND cc1.CODE_DTL_ID = ob.ORD_STAT_CD
+        LEFT JOIN CM_CODE_DTL cc1 ON cc1.CODE_GRP_ID = 'ORD002' AND cc1.CODE_DTL_ID = ob.ORD_STAT_CD
         WHERE ob.ORD_NO = #{ordNo}
           AND ob.MBR_NO = #{mbrNo}
           AND ob.USE_YN = 'Y'
@@ -51,7 +51,7 @@
           , COALESCE(od.RETURN_QTY, 0) AS rtnQty
         FROM OP_ORD_DTL od
         INNER JOIN PD_PROD_BASE pb ON od.PROD_NO = pb.PROD_NO
-        LEFT JOIN CM_CODE_DTL cc ON cc.CODE_GRP_ID = 'ORD_DTL_STAT_CD' AND cc.CODE_DTL_ID = od.ORD_DTL_STAT_CD
+        LEFT JOIN CM_CODE_DTL cc ON cc.CODE_GRP_ID = 'ORD002' AND cc.CODE_DTL_ID = od.ORD_DTL_STAT_CD
         WHERE od.ORD_NO = #{ordNo}
           AND od.USE_YN = 'Y'
         ORDER BY od.ORD_GOODS_SEQ, od.ORD_PROC_SEQ
@@ -72,8 +72,8 @@
           , pt.PG_APRV_NO AS pgAprvNo
         FROM PM_PAY_BASE pb
         LEFT JOIN PM_PG_TRX pt ON pb.PAY_NO = pt.PAY_NO AND pt.USE_YN = 'Y'
-        LEFT JOIN CM_CODE_DTL cc1 ON cc1.CODE_GRP_ID = 'PAY_MTH_CD' AND cc1.CODE_DTL_ID = pb.PAY_MTH_CD
-        LEFT JOIN CM_CODE_DTL cc2 ON cc2.CODE_GRP_ID = 'PAY_STAT_CD' AND cc2.CODE_DTL_ID = pb.PAY_STAT_CD
+        LEFT JOIN CM_CODE_DTL cc1 ON cc1.CODE_GRP_ID = 'PAY001' AND cc1.CODE_DTL_ID = pb.PAY_MTH_CD
+        LEFT JOIN CM_CODE_DTL cc2 ON cc2.CODE_GRP_ID = 'PAY002' AND cc2.CODE_DTL_ID = pb.PAY_STAT_CD
         WHERE pb.ORD_NO = #{ordNo}
           AND pb.ORD_DTL_GB_CD = '10'
         ORDER BY pb.PAY_DTM DESC
@@ -91,12 +91,12 @@
           , COALESCE(ob.TOTAL_ORD_AMT, 0) AS "totOrdAmt"
           , COALESCE(ob.TOTAL_DC_AMT, 0) AS "totDcAmt"
           , COALESCE(ob.TOTAL_DLVY_FEE, 0) AS "totDlvyFee"
-          , COALESCE(ob.TOTAL_PAY_AMT, 0) AS "finalPayAmt"
+          , COALESCE(ob.TOTAL_ORD_AMT + ob.TOTAL_DLVY_FEE - ob.TOTAL_DC_AMT, 0) AS "finalPayAmt"
           , COALESCE((SELECT COUNT(*) FROM OP_ORD_DTL WHERE ORD_NO = ob.ORD_NO AND USE_YN = 'Y'), 0) AS "productCount"
           , COALESCE(od_first.PROD_NM, '상품') AS "firstProductName"
           , od_first_img.PROD_IMG_URL AS "firstProductImage"
         FROM OP_ORD_BASE ob
-        LEFT JOIN CM_CODE_DTL cc ON cc.CODE_GRP_ID = 'ORD_STAT_CD' AND cc.CODE_DTL_ID = ob.ORD_STAT_CD
+        LEFT JOIN CM_CODE_DTL cc ON cc.CODE_GRP_ID = 'ORD002' AND cc.CODE_DTL_ID = ob.ORD_STAT_CD
         LEFT JOIN LATERAL (
             SELECT od.PROD_NM
             FROM OP_ORD_DTL od
@@ -136,7 +136,7 @@
           , od.ORD_DTL_STAT_CD AS "ordDtlStatCd"
           , cc.CODE_DTL_NM AS "ordDtlStatNm"
         FROM OP_ORD_DTL od
-        LEFT JOIN CM_CODE_DTL cc ON cc.CODE_GRP_ID = 'ORD_DTL_STAT_CD' AND cc.CODE_DTL_ID = od.ORD_DTL_STAT_CD
+        LEFT JOIN CM_CODE_DTL cc ON cc.CODE_GRP_ID = 'ORD002' AND cc.CODE_DTL_ID = od.ORD_DTL_STAT_CD
         INNER JOIN OP_ORD_BASE ob ON od.ORD_NO = ob.ORD_NO
         WHERE od.ORD_NO = #{ordNo}
           AND od.ORD_GOODS_SEQ = #{ordGoodsSeq}
@@ -151,8 +151,8 @@
         /* OrderMapper.selectOrderPayments */
         SELECT
             pb.PAY_NO AS "payNo"
-          , pb.PAY_MTH_CD AS "payMthdCd"
-          , cc1.CODE_DTL_NM AS "payMthdNm"
+          , pb.PAY_MTH_CD AS "payMthCd"
+          , cc1.CODE_DTL_NM AS "payMthNm"
           , pb.PAY_AMT AS "payAmt"
           , pb.PAY_STAT_CD AS "payStatCd"
           , cc2.CODE_DTL_NM AS "payStatNm"
@@ -161,8 +161,8 @@
           , pt.PG_APRV_NO AS "pgAprvNo"
         FROM PM_PAY_BASE pb
         LEFT JOIN PM_PG_TRX pt ON pb.PAY_NO = pt.PAY_NO AND pt.USE_YN = 'Y'
-        LEFT JOIN CM_CODE_DTL cc1 ON cc1.CODE_GRP_ID = 'PAY_MTH_CD' AND cc1.CODE_DTL_ID = pb.PAY_MTH_CD
-        LEFT JOIN CM_CODE_DTL cc2 ON cc2.CODE_GRP_ID = 'PAY_STAT_CD' AND cc2.CODE_DTL_ID = pb.PAY_STAT_CD
+        LEFT JOIN CM_CODE_DTL cc1 ON cc1.CODE_GRP_ID = 'PAY001' AND cc1.CODE_DTL_ID = pb.PAY_MTH_CD
+        LEFT JOIN CM_CODE_DTL cc2 ON cc2.CODE_GRP_ID = 'PAY002' AND cc2.CODE_DTL_ID = pb.PAY_STAT_CD
         WHERE pb.ORD_NO = #{ordNo}
           AND (pb.ORD_DTL_GB_CD = '10' OR pb.ORD_DTL_GB_CD IS NULL)
         ORDER BY

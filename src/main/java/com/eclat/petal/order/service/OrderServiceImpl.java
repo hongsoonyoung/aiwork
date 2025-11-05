@@ -205,7 +205,7 @@ public class OrderServiceImpl implements OrderService {
         }
 
         // 적립금 전액 결제인 경우에도 결제 정보 등록
-        if (usePointAmt.compareTo(BigDecimal.ZERO) > 0 && cardPayAmt.compareTo(BigDecimal.ZERO) == 0) {
+        if (usePointAmt.compareTo(BigDecimal.ZERO) > 0) {
             Map<String, Object> payment = new HashMap<>();
             payment.put("ordNo", ordNo);
             payment.put("claimNo", null);
@@ -473,7 +473,7 @@ public class OrderServiceImpl implements OrderService {
         }
 
         // 적립금 전액 결제인 경우에도 결제 정보 등록
-        if (usePointAmt.compareTo(BigDecimal.ZERO) > 0 && cardPayAmt.compareTo(BigDecimal.ZERO) == 0) {
+        if (usePointAmt.compareTo(BigDecimal.ZERO) > 0) {
             Map<String, Object> payment = new HashMap<>();
             payment.put("ordNo", ordNo);
             payment.put("clmNo", null);
@@ -609,6 +609,16 @@ public class OrderServiceImpl implements OrderService {
                 pointHistory.put("ordNo", ordNo);
                 pointHistory.put("regId", String.valueOf(mbrNo));
                 orderTrxMapper.insertMemberPointHistory(pointHistory);
+
+                Map<String, Object> refundPayment = new HashMap<>();
+                refundPayment.put("ordNo", ordNo);
+                refundPayment.put("clmNo", clmNo);
+                refundPayment.put("ordDtlGbCd", claimType);
+                refundPayment.put("payMthCd", payMthCd);
+                refundPayment.put("payAmt", refundAmt.negate());
+                refundPayment.put("payStatCd", "20");
+                refundPayment.put("regId", String.valueOf(mbrNo));
+                paymentTrxMapper.insertPaymentBase(refundPayment);
             } else if ("10".equals(payMthCd)) {
                 // 카드 환불
                 Map<String, Object> refundPayment = new HashMap<>();
