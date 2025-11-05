@@ -97,6 +97,9 @@ public class OrderDetailResponse implements Serializable {
         @Schema(description = "주문처리순번", example = "1")
         private String ordProcSeq;
 
+        @Schema(description = "주문상세구분코드", example = "10")
+        private String ordDtlGbCd;
+
         @Schema(description = "상품번호", example = "1")
         private Long prodNo;
 

@@ -38,6 +38,7 @@
             od.ORD_DTL_SEQ AS ordDtlSeq
           , od.ORD_GOODS_SEQ AS ordGoodsSeq
           , od.ORD_PROC_SEQ AS ordProcSeq
+          , od.ORD_DTL_GB_CD AS ordDtlGbCd
           , od.PROD_NO AS prodNo
           , pb.PROD_NM AS prodNm
           , od.ORD_QTY AS ordQty
@@ -53,7 +54,6 @@
         LEFT JOIN CM_CODE_DTL cc ON cc.CODE_GRP_ID = 'ORD_DTL_STAT_CD' AND cc.CODE_DTL_ID = od.ORD_DTL_STAT_CD
         WHERE od.ORD_NO = #{ordNo}
           AND od.USE_YN = 'Y'
-          AND od.ORD_DTL_GB_CD = '10'
         ORDER BY od.ORD_GOODS_SEQ, od.ORD_PROC_SEQ
     </select>
 
@@ -151,8 +151,8 @@
         /* OrderMapper.selectOrderPayments */
         SELECT
             pb.PAY_NO AS "payNo"
-          , pb.PAY_MTH_CD AS "payMthCd"
-          , cc1.CODE_DTL_NM AS "payMthNm"
+          , pb.PAY_MTH_CD AS "payMthdCd"
+          , cc1.CODE_DTL_NM AS "payMthdNm"
           , pb.PAY_AMT AS "payAmt"
           , pb.PAY_STAT_CD AS "payStatCd"
           , cc2.CODE_DTL_NM AS "payStatNm"
@@ -164,7 +164,7 @@
         LEFT JOIN CM_CODE_DTL cc1 ON cc1.CODE_GRP_ID = 'PAY_MTH_CD' AND cc1.CODE_DTL_ID = pb.PAY_MTH_CD
         LEFT JOIN CM_CODE_DTL cc2 ON cc2.CODE_GRP_ID = 'PAY_STAT_CD' AND cc2.CODE_DTL_ID = pb.PAY_STAT_CD
         WHERE pb.ORD_NO = #{ordNo}
-          AND pb.ORD_DTL_GB_CD = '10'
+          AND (pb.ORD_DTL_GB_CD = '10' OR pb.ORD_DTL_GB_CD IS NULL)
         ORDER BY
             CASE pb.PAY_MTH_CD
                 WHEN '10' THEN 1  -- 신용카드 우선

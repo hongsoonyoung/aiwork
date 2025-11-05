@@ -581,8 +581,8 @@ public class OrderServiceImpl implements OrderService {
         claimDetail.put("cancelQty", 0);
         claimDetail.put("returnQty", 0);
         claimDetail.put("clmNo", clmNo);
-        claimDetail.put("ordDtlGbCd", claimType);
-        claimDetail.put("ordDtlStatCd", "10".equals(claimType) ? "40" : "20".equals(claimType) ? "50" : "60");
+        claimDetail.put("ordDtlGbCd", "20"); // 취소/반품은 모두 20 (클레임)
+        claimDetail.put("ordDtlStatCd", "70"); // 취소완료: 70
         claimDetail.put("regId", String.valueOf(mbrNo));
 
         orderTrxMapper.insertOrderDetail(claimDetail);
