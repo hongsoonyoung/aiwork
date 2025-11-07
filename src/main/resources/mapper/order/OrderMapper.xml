@@ -3,7 +3,7 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-<mapper namespace="com.eclat.petal.order.mapper.OrderMapper">
+<mapper namespace="com.api.app.repository.order.OrderRepository">
 
     <!-- 주문 상세 조회 (기본정보 + 배송정보) -->
     <select id="selectOrderDetail" resultType="OrderDetailResponse">
@@ -173,6 +173,126 @@
                 ELSE 4
             END ASC,
             pb.PAY_DTM ASC
+    </select>
+
+    <!-- 주문번호 생성 -->
+    <select id="generateOrderNo" resultType="String">
+        /* OrderRepository.generateOrderNo */
+        SELECT TO_CHAR(NOW(), 'YYYYMMDD') || 'O' || LPAD(NEXTVAL('SEQ_ORD_NO')::TEXT, 6, '0')
+    </select>
+
+    <!-- 주문 기본 정보 등록 -->
+    <insert id="insertOrderBase">
+        /* OrderRepository.insertOrderBase */
+        INSERT INTO OP_ORD_BASE (
+            ORD_NO, MBR_NO, ORD_STAT_CD, TOTAL_ORD_AMT, TOTAL_DC_AMT, TOTAL_DLVY_FEE, FINAL_PAY_AMT,
+            USE_YN, SYS_REG_ID, SYS_REG_DTM, SYS_MOD_ID, SYS_MOD_DTM
+        ) VALUES (
+            #{ordNo}, #{mbrNo}, #{ordStatCd}, #{totOrdAmt}, #{totDcAmt}, #{totDlvyFee}, #{finalPayAmt},
+            'Y', #{sysRegId}, NOW(), #{sysModId}, NOW()
+        )
+    </insert>
+
+    <!-- 주문 상세 정보 등록 -->
+    <insert id="insertOrderDetail">
+        /* OrderRepository.insertOrderDetail */
+        INSERT INTO OP_ORD_DTL (
+            ORD_NO, ORD_DTL_SEQ, ORD_GOODS_SEQ, ORD_PROC_SEQ, PROD_NO, PROD_NM, ORD_QTY,
+            CANCEL_QTY, RETURN_QTY, ORD_UPRC, ORD_AMT, DC_AMT, DLVY_FEE, PAY_AMT,
+            ORD_DTL_GB_CD, ORD_DTL_STAT_CD, USE_YN, SYS_REG_ID, SYS_REG_DTM, SYS_MOD_ID, SYS_MOD_DTM
+        ) VALUES (
+            #{ordNo}, #{ordDtlSeq}, #{ordGoodsSeq}, #{ordProcSeq}, #{prodNo}, #{prodNm}, #{ordQty},
+            #{cancelQty}, #{returnQty}, #{ordUprc}, #{ordAmt}, #{dcAmt}, #{dlvyFee}, #{payAmt},
+            #{ordDtlGbCd}, #{ordDtlStatCd}, 'Y', #{sysRegId}, NOW(), #{sysModId}, NOW()
+        )
+    </insert>
+
+    <!-- 주문 배송지 정보 등록 -->
+    <insert id="insertOrderDelivery">
+        /* OrderRepository.insertOrderDelivery */
+        INSERT INTO OP_ORD_DLVY (
+            ORD_NO, DLVY_SEQ, RCVR_NM, RCVR_TEL, ADDR_BASE, ADDR_DTL, ADDR_ZIP, DLVY_MSG,
+            USE_YN, SYS_REG_ID, SYS_REG_DTM, SYS_MOD_ID, SYS_MOD_DTM
+        ) VALUES (
+            #{ordNo}, #{dlvySeq}, #{rcvrNm}, #{rcvrTelNo}, #{dlvyAddr}, #{dlvyAddrDtl}, #{dlvyZipCd}, #{dlvyMsg},
+            'Y', #{sysRegId}, NOW(), #{sysModId}, NOW()
+        )
+    </insert>
+
+    <!-- 주문 기본 정보 조회 (단일) -->
+    <select id="selectOrderBase" resultType="com.api.app.entity.order.OrderBase">
+        /* OrderRepository.selectOrderBase */
+        SELECT
+            ORD_NO AS ordNo,
+            MBR_NO AS mbrNo,
+            ORD_STAT_CD AS ordStatCd,
+            TOTAL_ORD_AMT AS totOrdAmt,
+            TOTAL_DC_AMT AS totDcAmt,
+            TOTAL_DLVY_FEE AS totDlvyFee,
+            FINAL_PAY_AMT AS finalPayAmt
+        FROM OP_ORD_BASE
+        WHERE ORD_NO = #{ordNo}
+          AND USE_YN = 'Y'
+    </select>
+
+    <!-- 주문 상세 정보 조회 (단일) -->
+    <select id="selectOrderDetail" resultType="com.api.app.entity.order.OrderDetail">
+        /* OrderRepository.selectOrderDetail */
+        SELECT
+            ORD_NO AS ordNo,
+            ORD_DTL_SEQ AS ordDtlSeq,
+            ORD_GOODS_SEQ AS ordGoodsSeq,
+            PROD_NO AS prodNo,
+            PROD_NM AS prodNm,
+            ORD_QTY AS ordQty,
+            ORD_UPRC AS ordUprc,
+            ORD_AMT AS ordAmt,
+            DC_AMT AS dcAmt,
+            DLVY_FEE AS dlvyFee,
+            PAY_AMT AS payAmt,
+            ORD_DTL_STAT_CD AS ordDtlStatCd
+        FROM OP_ORD_DTL
+        WHERE ORD_NO = #{ordNo}
+          AND ORD_GOODS_SEQ = #{ordGoodsSeq}
+          AND USE_YN = 'Y'
+    </select>
+
+    <!-- 장바구니 주문 완료 처리 -->
+    <update id="updateCartOrdered">
+        /* OrderRepository.updateCartOrdered */
+        UPDATE BS_BSKT_BASE
+        SET ORD_YN = 'Y'
+          , SYS_MOD_DTM = NOW()
+        WHERE BSKT_NO = #{cartNo}
+    </update>
+
+    <!-- 주문 총 금액 조회 (DB 데이터 기준) -->
+    <select id="selectOrderTotalAmount" resultType="java.math.BigDecimal">
+        /* OrderRepository.selectOrderTotalAmount */
+        SELECT COALESCE(TOTAL_ORD_AMT - TOTAL_DC_AMT + TOTAL_DLVY_FEE, 0)
+        FROM OP_ORD_BASE
+        WHERE ORD_NO = #{ordNo}
+          AND USE_YN = 'Y'
+    </select>
+
+    <!-- 결제 총 금액 조회 - 결제완료만 (DB 데이터 기준) -->
+    <select id="selectPaymentTotalAmount" resultType="java.math.BigDecimal">
+        /* OrderRepository.selectPaymentTotalAmount */
+        SELECT COALESCE(SUM(PAY_AMT), 0)
+        FROM PM_PAY_BASE
+        WHERE ORD_NO = #{ordNo}
+          AND ORD_DTL_GB_CD = '001'  -- 주문
+          AND PAY_STAT_CD = '002'    -- 결제완료
+    </select>
+
+    <!-- 결제 총 금액 조회 - 결제대기 포함 (DB 데이터 기준) -->
+    <select id="selectPaymentTotalAmountIncludingWait" resultType="java.math.BigDecimal">
+        /* OrderRepository.selectPaymentTotalAmountIncludingWait */
+        SELECT COALESCE(SUM(PAY_AMT), 0)
+        FROM PM_PAY_BASE
+        WHERE ORD_NO = #{ordNo}
+          AND ORD_DTL_GB_CD = '001'  -- 주문
+          AND PAY_STAT_CD IN ('001', '002')  -- 결제대기, 결제완료
     </select>
 
 </mapper>

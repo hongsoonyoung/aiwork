@@ -3,7 +3,7 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-<mapper namespace="com.eclat.petal.product.mapper.ProductMapper">
+<mapper namespace="com.api.app.repository.product.ProductRepository">
 
     <!-- ResultMap 정의 -->
     <resultMap id="productResultMap" type="com.eclat.petal.product.dto.ProductResponse">
@@ -81,5 +81,34 @@
         FROM PD_PROD_STK
         WHERE PROD_NO = #{prodNo}
     </select>
+
+    <!-- 상품 가격 조회 -->
+    <select id="selectProductPrice" resultType="java.math.BigDecimal">
+        /* ProductMapper.selectProductPrice */
+        SELECT pp.SALE_PRC
+        FROM PD_PROD_PRC pp
+        WHERE pp.PROD_NO = #{prodNo}
+          AND pp.EFF_END_DTM IS NULL
+        LIMIT 1
+    </select>
+
+    <!-- 재고 차감 (동시성 제어 포함) -->
+    <update id="decreaseStock">
+        /* ProductMapper.decreaseStock */
+        UPDATE PD_PROD_STK
+        SET AVAIL_STK_QTY = AVAIL_STK_QTY - #{qty}
+          , SYS_MOD_DTM = NOW()
+        WHERE PROD_NO = #{prodNo}
+          AND AVAIL_STK_QTY >= #{qty}  /* 재고 부족 시 업데이트 0건 반환 (동시성 제어) */
+    </update>
+
+    <!-- 재고 복원 -->
+    <update id="increaseStock">
+        /* ProductMapper.increaseStock */
+        UPDATE PD_PROD_STK
+        SET AVAIL_STK_QTY = AVAIL_STK_QTY + #{qty}
+          , SYS_MOD_DTM = NOW()
+        WHERE PROD_NO = #{prodNo}
+    </update>
 
 </mapper>
