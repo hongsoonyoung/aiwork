@@ -1,0 +1,316 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.api.app.repository.claim.ClaimRepository">
+
+    <!-- 주문 기본 정보 조회 (상세용) -->
+    <select id="selectOrderInfo" resultType="com.api.app.dto.response.claim.OrderDetailResponse$OrderInfo">
+        /* ClaimMapper.selectOrderInfo */
+        SELECT
+            ob.ord_no AS ordNo,
+            ob.ord_dtm AS ordDtm,
+            ob.ord_stat_cd AS ordStatCd,
+            (SELECT description FROM (VALUES
+                ('10', '주문완료'),
+                ('20', '결제완료'),
+                ('30', '상품준비중'),
+                ('40', '배송중'),
+                ('50', '배송완료'),
+                ('60', '구매확정'),
+                ('70', '취소완료'),
+                ('80', '반품요청'),
+                ('90', '반품완료')
+            ) AS ord_stat(code, description)
+            WHERE ord_stat.code = ob.ord_stat_cd) AS ordStatNm,
+            ob.tot_ord_amt AS totOrdAmt,
+            ob.tot_dc_amt AS totDcAmt,
+            ob.tot_dlvy_fee AS totDlvyFee,
+            ob.final_pay_amt AS finalPayAmt
+        FROM op_ord_base ob
+        WHERE ob.ord_no = #{ordNo}
+          AND ob.mbr_no = #{mbrNo}
+    </select>
+
+    <!-- 주문 상품 목록 조회 (상세용) -->
+    <select id="selectOrderProducts" resultType="com.api.app.dto.response.claim.OrderDetailResponse$ProductInfo">
+        /* ClaimMapper.selectOrderProducts */
+        SELECT
+            od.ord_dtl_seq AS ordDtlSeq,
+            od.ord_goods_seq AS ordGoodsSeq,
+            od.ord_proc_seq AS ordProcSeq,
+            od.prod_no AS prodNo,
+            od.prod_nm AS prodNm,
+            od.ord_qty AS ordQty,
+            od.cancel_qty AS cancelQty,
+            od.return_qty AS returnQty,
+            od.ord_uprc AS ordUprc,
+            od.ord_amt AS ordAmt,
+            od.dc_amt AS dcAmt,
+            od.dlvy_fee AS dlvyFee,
+            od.pay_amt AS payAmt,
+            od.ord_dtl_gb_cd AS ordDtlGbCd,
+            (SELECT description FROM (VALUES
+                ('10', '주문'),
+                ('20', '취소'),
+                ('30', '반품'),
+                ('40', '교환')
+            ) AS ord_dtl_gb(code, description)
+            WHERE ord_dtl_gb.code = od.ord_dtl_gb_cd) AS ordDtlGbNm,
+            od.ord_dtl_stat_cd AS ordDtlStatCd,
+            (SELECT description FROM (VALUES
+                ('10', '주문완료'),
+                ('20', '결제완료'),
+                ('30', '상품준비중'),
+                ('40', '배송중'),
+                ('50', '배송완료'),
+                ('60', '구매확정'),
+                ('70', '취소완료'),
+                ('80', '반품요청'),
+                ('90', '반품완료')
+            ) AS ord_dtl_stat(code, description)
+            WHERE ord_dtl_stat.code = od.ord_dtl_stat_cd) AS ordDtlStatNm,
+            CASE
+                WHEN od.ord_dtl_gb_cd = '10'
+                 AND od.ord_dtl_stat_cd IN ('10', '20', '30')
+                 AND (od.ord_qty - od.cancel_qty - od.return_qty) > 0
+                THEN true
+                ELSE false
+            END AS cancellable,
+            CASE
+                WHEN od.ord_dtl_gb_cd IN ('10', '40')
+                 AND od.ord_dtl_stat_cd IN ('40', '50')
+                 AND (od.ord_qty - od.cancel_qty - od.return_qty) > 0
+                THEN true
+                ELSE false
+            END AS returnable,
+            CASE
+                WHEN od.ord_dtl_gb_cd IN ('10', '40')
+                 AND od.ord_dtl_stat_cd IN ('40', '50')
+                 AND (od.ord_qty - od.cancel_qty - od.return_qty) > 0
+                THEN true
+                ELSE false
+            END AS exchangeable,
+            (od.ord_qty - od.cancel_qty - od.return_qty) AS availableCancelQty
+        FROM op_ord_dtl od
+        WHERE od.ord_no = #{ordNo}
+        ORDER BY od.ord_dtl_seq, od.ord_proc_seq
+    </select>
+
+    <!-- 주문 배송지 정보 조회 (상세용) -->
+    <select id="selectOrderDelivery" resultType="com.api.app.dto.response.claim.OrderDetailResponse$DeliveryInfo">
+        /* ClaimMapper.selectOrderDelivery */
+        SELECT
+            odlvy.dlvy_seq AS dlvySeq,
+            odlvy.rcvr_nm AS rcvrNm,
+            odlvy.rcvr_tel_no AS rcvrTelNo,
+            odlvy.dlvy_addr AS dlvyAddr,
+            odlvy.dlvy_addr_dtl AS dlvyAddrDtl,
+            odlvy.dlvy_zip_cd AS dlvyZipCd,
+            odlvy.dlvy_msg AS dlvyMsg,
+            CASE
+                WHEN ob.ord_stat_cd IN ('10', '20')
+                THEN true
+                ELSE false
+            END AS changeable
+        FROM op_ord_dlvy odlvy
+        INNER JOIN op_ord_base ob ON odlvy.ord_no = ob.ord_no
+        WHERE odlvy.ord_no = #{ordNo}
+          AND odlvy.dlvy_seq = 1
+    </select>
+
+    <!-- 주문 결제 정보 조회 (상세용) -->
+    <select id="selectOrderPaymentInfo" resultType="com.api.app.dto.response.claim.OrderDetailResponse$PaymentInfo">
+        /* ClaimMapper.selectOrderPaymentInfo */
+        SELECT
+            ob.tot_ord_amt AS productAmt,
+            ob.tot_dc_amt AS discountAmt,
+            ob.tot_dlvy_fee AS deliveryFee,
+            ob.final_pay_amt AS totalPayAmt,
+            (SELECT COUNT(*) FROM op_ord_dtl WHERE ord_no = #{ordNo} AND ord_dtl_gb_cd = '10' AND ord_proc_seq = '1') AS totalCnt
+        FROM op_ord_base ob
+        WHERE ob.ord_no = #{ordNo}
+    </select>
+
+    <!-- 결제 수단별 목록 조회 (상세용) -->
+    <select id="selectPaymentMethods" resultType="com.api.app.dto.response.claim.OrderDetailResponse$PaymentMethodInfo">
+        /* ClaimMapper.selectPaymentMethods */
+        SELECT
+            pb.pay_no AS payNo,
+            pb.pay_mth_cd AS payMthCd,
+            (SELECT description FROM (VALUES
+                ('10', '카드'),
+                ('30', '적립금')
+            ) AS pay_mth(code, description)
+            WHERE pay_mth.code = pb.pay_mth_cd) AS payMthNm,
+            pb.pay_amt AS payAmt,
+            pb.rfd_psb_amt AS rfdPsbAmt,
+            pb.pay_stat_cd AS payStatCd,
+            (SELECT description FROM (VALUES
+                ('10', '결제대기'),
+                ('20', '결제완료'),
+                ('30', '환불완료')
+            ) AS pay_stat(code, description)
+            WHERE pay_stat.code = pb.pay_stat_cd) AS payStatNm,
+            pb.pay_dtm AS payDtm
+        FROM op_pay_base pb
+        WHERE pb.ord_no = #{ordNo}
+          AND pb.ord_dtl_gb_cd = '10'
+        ORDER BY
+            CASE pb.pay_mth_cd
+                WHEN '10' THEN 1  -- 카드 우선
+                WHEN '30' THEN 2  -- 적립금
+                ELSE 3
+            END,
+            pb.pay_no
+    </select>
+
+    <!-- 클레임번호 생성 -->
+    <select id="generateClaimNo" resultType="String">
+        /* ClaimMapper.generateClaimNo */
+        SELECT TO_CHAR(NOW(), 'YYYYMMDD') || 'C' || LPAD(NEXTVAL('op_claim_seq')::TEXT, 6, '0')
+    </select>
+
+    <!-- 주문 상세 조회 (취소용 - 수량 확인) -->
+    <select id="selectOrderDetailForCancel" resultType="com.api.app.entity.order.OrderDetail">
+        /* ClaimMapper.selectOrderDetailForCancel */
+        SELECT
+            ord_no AS ordNo,
+            ord_dtl_seq AS ordDtlSeq,
+            ord_goods_seq AS ordGoodsSeq,
+            ord_proc_seq AS ordProcSeq,
+            clm_no AS clmNo,
+            prod_no AS prodNo,
+            prod_nm AS prodNm,
+            ord_qty AS ordQty,
+            cancel_qty AS cancelQty,
+            return_qty AS returnQty,
+            ord_uprc AS ordUprc,
+            ord_amt AS ordAmt,
+            dc_amt AS dcAmt,
+            dlvy_fee AS dlvyFee,
+            pay_amt AS payAmt,
+            ord_dtl_gb_cd AS ordDtlGbCd,
+            ord_dtl_stat_cd AS ordDtlStatCd,
+            sys_reg_id AS sysRegId,
+            sys_reg_dtm AS sysRegDtm,
+            sys_mod_id AS sysModId,
+            sys_mod_dtm AS sysModDtm
+        FROM op_ord_dtl
+        WHERE ord_no = #{ordNo}
+          AND ord_goods_seq = #{ordGoodsSeq}
+          AND ord_proc_seq = #{ordProcSeq}
+    </select>
+
+    <!-- 주문 상세 업데이트 (취소수량 업데이트) -->
+    <update id="updateOrderDetailCancelQty">
+        /* ClaimMapper.updateOrderDetailCancelQty */
+        UPDATE op_ord_dtl
+        SET cancel_qty = cancel_qty + #{cancelQty},
+            sys_mod_id = #{mbrNo},
+            sys_mod_dtm = NOW()
+        WHERE ord_no = #{ordNo}
+          AND ord_goods_seq = #{ordGoodsSeq}
+          AND ord_proc_seq = #{ordProcSeq}
+    </update>
+
+    <!-- 클레임 주문 상세 생성 -->
+    <insert id="insertClaimOrderDetail">
+        /* ClaimMapper.insertClaimOrderDetail */
+        INSERT INTO op_ord_dtl (
+            ord_no,
+            ord_dtl_seq,
+            ord_goods_seq,
+            ord_proc_seq,
+            clm_no,
+            prod_no,
+            prod_nm,
+            ord_qty,
+            cancel_qty,
+            return_qty,
+            ord_uprc,
+            ord_amt,
+            dc_amt,
+            dlvy_fee,
+            pay_amt,
+            ord_dtl_gb_cd,
+            ord_dtl_stat_cd,
+            sys_reg_id,
+            sys_reg_dtm,
+            sys_mod_id,
+            sys_mod_dtm
+        ) VALUES (
+            #{ordNo},
+            #{ordDtlSeq},
+            #{ordGoodsSeq},
+            #{ordProcSeq},
+            #{clmNo},
+            #{prodNo},
+            #{prodNm},
+            #{ordQty},
+            #{cancelQty},
+            #{returnQty},
+            #{ordUprc},
+            #{ordAmt},
+            #{dcAmt},
+            #{dlvyFee},
+            #{payAmt},
+            #{ordDtlGbCd},
+            #{ordDtlStatCd},
+            #{sysRegId},
+            NOW(),
+            #{sysModId},
+            NOW()
+        )
+    </insert>
+
+    <!-- 주문 상세 목록 조회 (원주문 - ord_proc_seq = 1) -->
+    <select id="selectOriginalOrderDetails" resultType="com.api.app.entity.order.OrderDetail">
+        /* ClaimMapper.selectOriginalOrderDetails */
+        SELECT
+            ord_no AS ordNo,
+            ord_dtl_seq AS ordDtlSeq,
+            ord_goods_seq AS ordGoodsSeq,
+            ord_proc_seq AS ordProcSeq,
+            clm_no AS clmNo,
+            prod_no AS prodNo,
+            prod_nm AS prodNm,
+            ord_qty AS ordQty,
+            cancel_qty AS cancelQty,
+            return_qty AS returnQty,
+            ord_uprc AS ordUprc,
+            ord_amt AS ordAmt,
+            dc_amt AS dcAmt,
+            dlvy_fee AS dlvyFee,
+            pay_amt AS payAmt,
+            ord_dtl_gb_cd AS ordDtlGbCd,
+            ord_dtl_stat_cd AS ordDtlStatCd,
+            sys_reg_id AS sysRegId,
+            sys_reg_dtm AS sysRegDtm,
+            sys_mod_id AS sysModId,
+            sys_mod_dtm AS sysModDtm
+        FROM op_ord_dtl
+        WHERE ord_no = #{ordNo}
+          AND ord_dtl_gb_cd = '10'
+          AND ord_proc_seq = '1'
+        ORDER BY ord_dtl_seq
+    </select>
+
+    <!-- 최대 주문상세순번 조회 -->
+    <select id="selectMaxOrdDtlSeq" resultType="Integer">
+        /* ClaimMapper.selectMaxOrdDtlSeq */
+        SELECT COALESCE(MAX(ord_dtl_seq), 0)
+        FROM op_ord_dtl
+        WHERE ord_no = #{ordNo}
+    </select>
+
+    <!-- 최대 주문처리순번 조회 (특정 ord_goods_seq) -->
+    <select id="selectMaxOrdProcSeq" resultType="Integer">
+        /* ClaimMapper.selectMaxOrdProcSeq */
+        SELECT COALESCE(MAX(CAST(ord_proc_seq AS INTEGER)), 0)
+        FROM op_ord_dtl
+        WHERE ord_no = #{ordNo}
+          AND ord_goods_seq = #{ordGoodsSeq}
+    </select>
+
+</mapper>

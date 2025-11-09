@@ -55,7 +55,7 @@ public class CardPaymentMethodStrategy implements PaymentMethodStrategy {
                 .ordDtlGbCd(ORD001.ORDER.getCode())
                 .payMthCd(PAY002.CREDIT_CARD.getCode())
                 .payAmt(paymentRequest.getAmount())
-                .payStatCd(PAY003.PAYMENT_WAIT.getCode())  // 결제대기 상태
+                .payStatCd(PAY003.PAYMENT_WAITING.getCode())  // 결제대기 상태
                 .rfdPsbAmt(paymentRequest.getAmount())
                 .sysRegId(SecurityUtil.getCurrentMemberNoAsString())
                 .sysModId(SecurityUtil.getCurrentMemberNoAsString())
@@ -88,7 +88,7 @@ public class CardPaymentMethodStrategy implements PaymentMethodStrategy {
         );
 
         // 3. 결제 상태 업데이트
-        paymentRepository.updatePaymentStatus(payment.getPayNo(), PAY003.PAYMENT_COMPLETE.getCode());
+        paymentRepository.updatePaymentStatus(payment.getPayNo(), PAY003.PAYMENT_COMPLETE.getCode(), SecurityUtil.getCurrentMemberNo());
 
         // 4. PG 거래 정보 생성
         PgTransaction pgTrx = PgTransaction.builder()

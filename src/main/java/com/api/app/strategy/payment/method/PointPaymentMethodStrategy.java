@@ -44,7 +44,7 @@ public class PointPaymentMethodStrategy implements PaymentMethodStrategy {
                 .ordDtlGbCd(ORD001.ORDER.getCode())
                 .payMthCd(PAY002.POINT.getCode())
                 .payAmt(paymentRequest.getAmount())
-                .payStatCd(PAY003.PAYMENT_WAIT.getCode())  // 결제대기 상태
+                .payStatCd(PAY003.PAYMENT_WAITING.getCode())  // 결제대기 상태
                 .rfdPsbAmt(paymentRequest.getAmount())
                 .sysRegId(SecurityUtil.getCurrentMemberNoAsString())
                 .sysModId(SecurityUtil.getCurrentMemberNoAsString())
@@ -93,7 +93,7 @@ public class PointPaymentMethodStrategy implements PaymentMethodStrategy {
         );
 
         // 5. 결제 상태 업데이트
-        paymentRepository.updatePaymentStatus(payment.getPayNo(), PAY003.PAYMENT_COMPLETE.getCode());
+        paymentRepository.updatePaymentStatus(payment.getPayNo(), PAY003.PAYMENT_COMPLETE.getCode(), SecurityUtil.getCurrentMemberNo());
 
         log.info("적립금 결제 승인 완료: ordNo={}, payNo={}", data.getOrdNo(), payment.getPayNo());
     }

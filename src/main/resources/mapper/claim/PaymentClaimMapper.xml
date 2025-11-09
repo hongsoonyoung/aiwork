@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.api.app.repository.payment.PaymentRepository">
+
+    <!-- 주문번호로 결제 목록 조회 (환불 가능 금액 포함) -->
+    <select id="selectPaymentsByOrderNo" resultType="com.api.app.entity.payment.PaymentBase">
+        /* PaymentClaimMapper.selectPaymentsByOrderNo */
+        SELECT
+            pay_no AS payNo,
+            ord_no AS ordNo,
+            clm_no AS clmNo,
+            ord_dtl_gb_cd AS ordDtlGbCd,
+            pay_mth_cd AS payMthCd,
+            pay_amt AS payAmt,
+            pay_stat_cd AS payStatCd,
+            rfd_psb_amt AS rfdPsbAmt,
+            pay_dtm AS payDtm,
+            sys_reg_id AS sysRegId,
+            sys_reg_dtm AS sysRegDtm,
+            sys_mod_id AS sysModId,
+            sys_mod_dtm AS sysModDtm
+        FROM op_pay_base
+        WHERE ord_no = #{ordNo}
+          AND ord_dtl_gb_cd = '10'  -- 주문 (원결제)
+        ORDER BY
+            CASE pay_mth_cd
+                WHEN '10' THEN 1  -- 카드 우선
+                WHEN '30' THEN 2  -- 적립금
+                ELSE 3
+            END,
+            pay_no
+    </select>
+
+    <!-- 환불 가능 금액 업데이트 -->
+    <update id="updateRefundableAmount">
+        /* PaymentClaimMapper.updateRefundableAmount */
+        UPDATE op_pay_base
+        SET rfd_psb_amt = rfd_psb_amt - #{refundAmt},
+            sys_mod_dtm = NOW()
+        WHERE pay_no = #{payNo}
+    </update>
+
+    <!-- 결제 상태 업데이트 -->
+    <update id="updatePaymentStatus">
+        /* PaymentClaimMapper.updatePaymentStatus */
+        UPDATE op_pay_base
+        SET pay_stat_cd = #{payStatCd},
+            sys_mod_id = #{mbrNo},
+            sys_mod_dtm = NOW()
+        WHERE pay_no = #{payNo}
+    </update>
+
+    <!-- 결제 기본 정보 등록 -->
+    <insert id="insertPaymentBase" useGeneratedKeys="true" keyProperty="payNo" keyColumn="pay_no">
+        /* PaymentClaimMapper.insertPaymentBase */
+        INSERT INTO op_pay_base (
+            ord_no,
+            clm_no,
+            ord_dtl_gb_cd,
+            pay_mth_cd,
+            pay_amt,
+            pay_stat_cd,
+            rfd_psb_amt,
+            pay_dtm,
+            sys_reg_id,
+            sys_reg_dtm,
+            sys_mod_id,
+            sys_mod_dtm
+        ) VALUES (
+            #{ordNo},
+            #{clmNo},
+            #{ordDtlGbCd},
+            #{payMthCd},
+            #{payAmt},
+            #{payStatCd},
+            #{rfdPsbAmt},
+            NOW(),
+            #{sysRegId},
+            NOW(),
+            #{sysModId},
+            NOW()
+        )
+    </insert>
+
+</mapper>

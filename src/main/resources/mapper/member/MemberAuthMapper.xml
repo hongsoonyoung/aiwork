@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.api.app.repository.member.MemberRepository">
+
+    <!-- 회원 등록 -->
+    <insert id="insertMember" useGeneratedKeys="true" keyProperty="mbrNo" keyColumn="mbr_no">
+        /* MemberAuthMapper.insertMember */
+        INSERT INTO et_mbr_base (
+            mbr_id,
+            mbr_pwd,
+            mbr_nm,
+            birth_dt,
+            mbr_stat_cd,
+            login_fail_cnt,
+            use_yn,
+            sys_reg_id,
+            sys_reg_dtm,
+            sys_mod_id,
+            sys_mod_dtm
+        ) VALUES (
+            #{mbrId},
+            #{mbrPwd},
+            #{mbrNm},
+            #{birthDt},
+            '001',  -- 활성
+            0,
+            'Y',
+            #{mbrId},
+            NOW(),
+            #{mbrId},
+            NOW()
+        )
+    </insert>
+
+    <!-- 회원 주소 등록 -->
+    <insert id="insertMemberAddress">
+        /* MemberAuthMapper.insertMemberAddress */
+        INSERT INTO et_mbr_addr (
+            mbr_no,
+            addr_zip,
+            addr_base,
+            addr_dtl,
+            dflt_addr_yn,
+            use_yn,
+            sys_reg_id,
+            sys_reg_dtm,
+            sys_mod_id,
+            sys_mod_dtm
+        ) VALUES (
+            #{mbrNo},
+            #{addrZip},
+            #{addrBase},
+            #{addrDtl},
+            'Y',  -- 첫 번째 주소는 기본주소
+            'Y',
+            #{sysRegId},
+            NOW(),
+            #{sysModId},
+            NOW()
+        )
+    </insert>
+
+    <!-- 아이디 중복 체크 -->
+    <select id="selectMemberIdCount" resultType="int">
+        /* MemberAuthMapper.selectMemberIdCount */
+        SELECT COUNT(*)
+        FROM et_mbr_base
+        WHERE mbr_id = #{mbrId}
+          AND use_yn = 'Y'
+    </select>
+
+    <!-- 아이디로 회원 조회 (로그인용) -->
+    <select id="selectMemberByMbrId" resultType="com.api.app.entity.member.MemberBase">
+        /* MemberAuthMapper.selectMemberByMbrId */
+        SELECT
+            mbr_no AS mbrNo,
+            mbr_id AS mbrId,
+            mbr_pwd AS mbrPwd,
+            mbr_nm AS mbrNm,
+            birth_dt AS birthDt,
+            mbr_stat_cd AS mbrStatCd,
+            login_fail_cnt AS loginFailCnt,
+            use_yn AS useYn,
+            sys_reg_id AS sysRegId,
+            sys_reg_dtm AS sysRegDtm,
+            sys_mod_id AS sysModId,
+            sys_mod_dtm AS sysModDtm
+        FROM et_mbr_base
+        WHERE mbr_id = #{mbrId}
+          AND use_yn = 'Y'
+    </select>
+
+    <!-- 회원번호로 회원 조회 -->
+    <select id="selectMemberByMbrNo" resultType="com.api.app.entity.member.MemberBase">
+        /* MemberAuthMapper.selectMemberByMbrNo */
+        SELECT
+            mbr_no AS mbrNo,
+            mbr_id AS mbrId,
+            mbr_pwd AS mbrPwd,
+            mbr_nm AS mbrNm,
+            birth_dt AS birthDt,
+            mbr_stat_cd AS mbrStatCd,
+            login_fail_cnt AS loginFailCnt,
+            use_yn AS useYn,
+            sys_reg_id AS sysRegId,
+            sys_reg_dtm AS sysRegDtm,
+            sys_mod_id AS sysModId,
+            sys_mod_dtm AS sysModDtm
+        FROM et_mbr_base
+        WHERE mbr_no = #{mbrNo}
+          AND use_yn = 'Y'
+    </select>
+
+    <!-- 로그인 실패 횟수 증가 -->
+    <update id="updateLoginFailCnt">
+        /* MemberAuthMapper.updateLoginFailCnt */
+        UPDATE et_mbr_base
+        SET login_fail_cnt = login_fail_cnt + 1,
+            sys_mod_dtm = NOW()
+        WHERE mbr_id = #{mbrId}
+    </update>
+
+    <!-- 로그인 실패 횟수 초기화 -->
+    <update id="updateLoginFailCntReset">
+        /* MemberAuthMapper.updateLoginFailCntReset */
+        UPDATE et_mbr_base
+        SET login_fail_cnt = 0,
+            sys_mod_dtm = NOW()
+        WHERE mbr_id = #{mbrId}
+    </update>
+
+</mapper>

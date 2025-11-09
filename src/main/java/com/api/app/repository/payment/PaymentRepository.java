@@ -36,4 +36,14 @@ public interface PaymentRepository {
      * 환불 가능 금액 업데이트
      */
     int updateRefundableAmount(@Param("payNo") Long payNo, @Param("refundAmt") java.math.BigDecimal refundAmt);
+
+    /**
+     * 주문번호로 결제 목록 조회 (환불 가능 금액 포함)
+     */
+    java.util.List<PaymentBase> selectPaymentsByOrderNo(@Param("ordNo") String ordNo);
+
+    /**
+     * 결제 상태 업데이트
+     */
+    int updatePaymentStatus(@Param("payNo") Long payNo, @Param("payStatCd") String payStatCd, @Param("mbrNo") Long mbrNo);
 }

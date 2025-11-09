@@ -73,7 +73,7 @@ public class TossPaymentStrategy implements PaymentStrategy {
             String transactionId = (String) responseBody.get("transactionKey");
 
             // 5. ProcessingData에 PG 정보 설정
-            data.setPgInfo(transactionId, approvalNo, getPgCode());
+            data.addPgInfo(transactionId, getPgCode());
 
             log.info("토스페이먼츠 결제 승인 완료: ordNo={}, approvalNo={}", data.getOrdNo(), approvalNo);
 

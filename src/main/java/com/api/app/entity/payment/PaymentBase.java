@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -19,6 +20,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class PaymentBase {
 
+    @Setter
     private Long payNo;                // 결제번호 (PK, Sequence)
     private String ordNo;              // 주문번호
     private String clmNo;              // 클레임번호

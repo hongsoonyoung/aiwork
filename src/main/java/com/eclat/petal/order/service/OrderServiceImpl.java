@@ -501,140 +501,16 @@ public class OrderServiceImpl implements OrderService {
                 .build();
     }
 
+    /**
+     * 레거시 메서드 - com.api.app.service.claim.ClaimApplicationService 사용 권장
+     * @deprecated 새로운 DDD 구조의 ClaimApplicationService를 사용하세요
+     */
     @Override
     @Transactional
+    @Deprecated
     public String createClaim(Long mbrNo, String ordNo, String ordGoodsSeq, String ordProcSeq, Integer claimQty, String claimReason, String claimType) {
-        log.debug("클레임 신청 시작: ordNo={}, ordGoodsSeq={}, ordProcSeq={}, claimType={}, mbrNo={}",
-                ordNo, ordGoodsSeq, ordProcSeq, claimType, mbrNo);
-
-        // 3. 클레임번호 생성
-        String clmNo = orderTrxMapper.generateClaimNo();
-
-        // 3. 클레임 대상 주문 상품 정보 조회 및 유효성 검사
-        Map<String, Object> originalOrderItem = orderMapper.selectOrderDetailForClaim(ordNo, ordGoodsSeq, ordProcSeq);
-        if (originalOrderItem == null) {
-            throw new ApiException(ErrorCode.ORDER_NOT_FOUND, "클레임 대상 주문 상품을 찾을 수 없습니다.");
-        }
-        int originalOrdQty = Integer.parseInt(originalOrderItem.get("ordQty").toString());
-        int originalCancelQty = originalOrderItem.get("cancelQty") != null ? Integer.parseInt(originalOrderItem.get("cancelQty").toString()) : 0;
-        if (claimQty > (originalOrdQty - originalCancelQty)) {
-            throw new ApiException(ErrorCode.INVALID_INPUT_VALUE, "취소 가능 수량을 초과했습니다.");
-        }
-
-        // 4. 클레임 금액 계산 (취소 상품 기준)
-        BigDecimal ordAmt = new BigDecimal(originalOrderItem.get("ordAmt").toString());
-        BigDecimal dcAmt = originalOrderItem.get("dcAmt") != null ? new BigDecimal(originalOrderItem.get("dcAmt").toString()) : BigDecimal.ZERO;
-        BigDecimal unitPrice = (ordAmt.subtract(dcAmt)).divide(new BigDecimal(originalOrdQty), 2, java.math.RoundingMode.HALF_UP);
-        BigDecimal totalRefundAmount = unitPrice.multiply(new BigDecimal(claimQty));
-
-        log.info("클레임 생성 시작: clmNo={}, ordNo={}, ordGoodsSeq={}, claimQty={}, totalRefundAmount={}",
-                clmNo, ordNo, ordGoodsSeq, claimQty, totalRefundAmount);
-
-        /* =================================================================
-         * 1. 클레임 주문 상세 데이터 관리
-         * ================================================================= */
-
-        // 1-1. (UPDATE) 원본 주문 상품의 취소 수량(cancel_qty) 업데이트
-        Map<String, Object> updateCancelQtyParam = new HashMap<>();
-        updateCancelQtyParam.put("ordNo", ordNo);
-        updateCancelQtyParam.put("ordGoodsSeq", ordGoodsSeq);
-        updateCancelQtyParam.put("ordProcSeq", ordProcSeq);
-        updateCancelQtyParam.put("claimQty", claimQty);
-        orderTrxMapper.updateOrderCancelQty(updateCancelQtyParam);
-        log.debug("원본 주문 상품 취소 수량 업데이트 완료: ordGoodsSeq={}, 추가된 취소 수량={}", ordGoodsSeq, claimQty);
-
-        // 1-2. (INSERT) 클레임에 대한 새로운 주문 상세 데이터 생성
-        Map<String, Object> newClaimOrderDetail = new HashMap<>(originalOrderItem);
-        Integer nextOrdProcSeq = orderTrxMapper.selectMaxOrdProcSeq(ordNo, ordGoodsSeq) + 1;
-        newClaimOrderDetail.put("clmNo", clmNo);
-        newClaimOrderDetail.put("ordProcSeq", String.valueOf(nextOrdProcSeq));
-        newClaimOrderDetail.put("ordQty", claimQty); // 취소 수량을 주문 수량으로
-        newClaimOrderDetail.put("cancelQty", 0);
-        newClaimOrderDetail.put("ordDtlGbCd", claimType); // "10":취소, "20":반품
-        newClaimOrderDetail.put("ordDtlStatCd", "70"); // 클레임완료
-        newClaimOrderDetail.put("claimReason", claimReason);
-        newClaimOrderDetail.put("regId", String.valueOf(mbrNo));
-        orderTrxMapper.insertOrderDetail(newClaimOrderDetail);
-        log.debug("신규 클레임 주문 상세 데이터 생성 완료: ordGoodsSeq={}, ordProcSeq={}", ordGoodsSeq, nextOrdProcSeq);
-
-
-        /* =================================================================
-         * 2. 클레임 결제 데이터 관리
-         * ================================================================= */
-        BigDecimal remainingRefundAmount = totalRefundAmount;
-        if (remainingRefundAmount.compareTo(BigDecimal.ZERO) <= 0) {
-            log.info("환불할 금액이 없어 결제 데이터 처리를 건너뜁니다.");
-        } else {
-            List<Map<String, Object>> originalPayments = orderMapper.selectOrderPaymentsForUpdate(ordNo);
-
-            // 우선순위: 카드/현금 먼저, 그 다음 적립금
-            originalPayments.sort((p1, p2) -> {
-                String mthd1 = (String) p1.get("payMthdCd");
-                String mthd2 = (String) p2.get("payMthdCd");
-                if ("30".equals(mthd1)) return 1; // 적립금은 뒤로
-                if ("30".equals(mthd2)) return -1;
-                return 0;
-            });
-
-            for (Map<String, Object> payment : originalPayments) {
-                if (remainingRefundAmount.compareTo(BigDecimal.ZERO) <= 0) break;
-
-                BigDecimal rfdPsbAmt = payment.get("rfdPsbAmt") != null ? new BigDecimal(payment.get("rfdPsbAmt").toString()) : BigDecimal.ZERO;
-                if (rfdPsbAmt.compareTo(BigDecimal.ZERO) <= 0) continue;
-
-                String payMthdCd = (String) payment.get("payMthdCd");
-                long payNo = Long.parseLong(payment.get("payNo").toString());
-
-                // 실제 환불할 금액 = min(남은 환불 필요 금액, 현재 결제수단의 환불 가능 금액)
-                BigDecimal actualRefundAmt = remainingRefundAmount.min(rfdPsbAmt);
-
-                log.debug("결제수단 처리: payNo={}, payMthdCd={}, 환불가능액={}, 실제환불액={}", payNo, payMthdCd, rfdPsbAmt, actualRefundAmt);
-
-                // 2-1. (UPDATE) 원본 결제 데이터의 환불 가능 금액(rfd_psb_amt) 차감
-                Map<String, Object> updateRfdPsbAmtParam = new HashMap<>();
-                updateRfdPsbAmtParam.put("payNo", payNo);
-                updateRfdPsbAmtParam.put("refundAmt", actualRefundAmt);
-                paymentTrxMapper.updatePaymentRfdPsbAmt(updateRfdPsbAmtParam);
-                log.debug("원본 결제 환불가능액 업데이트 완료: payNo={}, 차감액={}", payNo, actualRefundAmt);
-
-                // 2-2. (INSERT) 클레임에 대한 새로운 결제 데이터 생성
-                Map<String, Object> newClaimPayment = new HashMap<>();
-                newClaimPayment.put("ordNo", ordNo);
-                newClaimPayment.put("clmNo", clmNo);
-                newClaimPayment.put("ordDtlGbCd", claimType);
-                newClaimPayment.put("payMthdCd", payMthdCd);
-                newClaimPayment.put("payAmt", actualRefundAmt.negate()); // 환불이므로 음수
-                newClaimPayment.put("payStatCd", "20"); // 환불완료
-                newClaimPayment.put("rfdPsbAmt", BigDecimal.ZERO); // 클레임 결제는 환불 불가
-                newClaimPayment.put("regId", String.valueOf(mbrNo));
-                paymentTrxMapper.insertPaymentBase(newClaimPayment);
-                log.debug("신규 클레임 결제 데이터 생성 완료: payMthdCd={}, 환불액={}", payMthdCd, actualRefundAmt);
-
-                // 2-3. 결제 수단별 후처리 (PG 취소, 적립금 복원)
-                if ("30".equals(payMthdCd)) { // 적립금
-                    orderTrxMapper.updateMemberPointRefund(mbrNo, actualRefundAmt);
-                    // ... (적립금 히스토리 생성 로직)
-                    log.info("적립금 복원 처리 완료: mbrNo={}, amount={}", mbrNo, actualRefundAmt);
-                } else { // 카드 등 PG 결제
-                    // TODO: PG사 부분 취소 API 호출
-                    // pgService.cancelPayment(payment.get("pgTrxId"), actualRefundAmt, "고객 취소 요청");
-                    log.info("PG 부분 취소 API 호출 필요: trxId={}, amount={}", payment.get("pgTrxId"), actualRefundAmt);
-                }
-
-                // 남은 환불 필요 금액 차감
-                remainingRefundAmount = remainingRefundAmount.subtract(actualRefundAmt);
-            }
-        }
-
-        // 7. 재고 복원
-        if ("10".equals(claimType) || "20".equals(claimType)) {
-            Long prodNo = ((Number) originalOrderItem.get("prodNo")).longValue();
-            orderTrxMapper.increaseProductStock(prodNo, claimQty);
-            log.debug("재고 복원 완료: prodNo={}, 복원수량={}", prodNo, claimQty);
-        }
-
-        log.info("클레임 신청 완료: clmNo={}, ordNo={}, claimType={}", clmNo, ordNo, claimType);
-        return clmNo;
+        log.warn("레거시 createClaim 메서드 호출됨 - 새로운 ClaimApplicationService 사용 권장");
+        throw new UnsupportedOperationException("레거시 메서드입니다. com.api.app.service.claim.ClaimApplicationService 사용하세요.");
     }
 }
 
