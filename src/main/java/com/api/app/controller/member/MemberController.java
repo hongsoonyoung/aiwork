@@ -3,6 +3,7 @@ package com.api.app.controller.member;
 import com.api.app.common.dto.ApiResponse;
 import com.api.app.dto.request.member.LoginRequest;
 import com.api.app.dto.request.member.MemberSignupRequest;
+import com.api.app.dto.response.member.DefaultAddressResponse;
 import com.api.app.dto.response.member.LoginResponse;
 import com.api.app.dto.response.member.MemberSignupResponse;
 import com.api.app.service.member.MemberApplicationService;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/member")
 @Slf4j
 @RequiredArgsConstructor
-@Tag(name = "회원 관리", description = "회원가입 및 로그인 API")
+@Tag(name = "회원 관리", description = "회원가입, 로그인 및 배송지 관리 API")
 public class MemberController {
 
     private final MemberApplicationService memberApplicationService;
@@ -43,6 +44,14 @@ public class MemberController {
     ) {
         log.info("로그인 API 호출: mbrId={}", request.getMbrId());
         LoginResponse response = memberApplicationService.login(request);
+        return ApiResponse.success(response);
+    }
+
+    @Operation(summary = "기본 배송지 조회", description = "회원의 기본 배송지 정보를 조회합니다")
+    @GetMapping("/addresses/default")
+    public ApiResponse<DefaultAddressResponse> getDefaultAddress() {
+        log.info("기본 배송지 조회 API 호출");
+        DefaultAddressResponse response = memberApplicationService.getDefaultAddress();
         return ApiResponse.success(response);
     }
 }

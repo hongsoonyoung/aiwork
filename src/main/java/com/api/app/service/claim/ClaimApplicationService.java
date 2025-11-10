@@ -5,6 +5,7 @@ import com.api.app.dto.processing.claim.ClaimProcessingData;
 import com.api.app.dto.request.claim.OrderCancelRequest;
 import com.api.app.dto.response.claim.OrderCancelResponse;
 import com.api.app.dto.response.claim.OrderDetailResponse;
+import com.api.app.dto.response.claim.OrderListResponse;
 import com.api.app.repository.claim.ClaimRepository;
 import com.api.app.util.SecurityUtil;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,20 @@ public class ClaimApplicationService {
 
     private final ClaimDomainService claimDomainService;
     private final ClaimRepository claimRepository;
+
+    /**
+     * 주문 목록 조회
+     * 회원의 전체 주문 목록을 조회합니다.
+     */
+    public List<OrderListResponse> getOrderList() {
+        Long mbrNo = SecurityUtil.getCurrentMemberNo();
+        log.info("주문 목록 조회 시작: mbrNo={}", mbrNo);
+
+        List<OrderListResponse> orders = claimRepository.selectOrderList(mbrNo);
+
+        log.info("주문 목록 조회 완료: mbrNo={}, 주문수={}", mbrNo, orders.size());
+        return orders;
+    }
 
     /**
      * 주문상세 조회

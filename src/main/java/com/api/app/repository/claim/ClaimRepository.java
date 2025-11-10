@@ -1,6 +1,7 @@
 package com.api.app.repository.claim;
 
 import com.api.app.dto.response.claim.OrderDetailResponse;
+import com.api.app.dto.response.claim.OrderListResponse;
 import com.api.app.entity.order.OrderDetail;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -13,6 +14,11 @@ import java.util.List;
  */
 @Mapper
 public interface ClaimRepository {
+
+    /**
+     * 주문 목록 조회
+     */
+    List<OrderListResponse> selectOrderList(@Param("mbrNo") Long mbrNo);
 
     /**
      * 주문 기본 정보 조회 (상세용)

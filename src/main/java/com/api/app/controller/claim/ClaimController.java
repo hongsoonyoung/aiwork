@@ -4,6 +4,7 @@ import com.api.app.common.dto.ApiResponse;
 import com.api.app.dto.request.claim.OrderCancelRequest;
 import com.api.app.dto.response.claim.OrderCancelResponse;
 import com.api.app.dto.response.claim.OrderDetailResponse;
+import com.api.app.dto.response.claim.OrderListResponse;
 import com.api.app.service.claim.ClaimApplicationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -12,6 +13,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * 클레임 Controller
@@ -26,6 +29,14 @@ import org.springframework.web.bind.annotation.*;
 public class ClaimController {
 
     private final ClaimApplicationService claimApplicationService;
+
+    @Operation(summary = "주문 목록 조회", description = "회원의 전체 주문 목록을 조회합니다")
+    @GetMapping("/orders")
+    public ApiResponse<List<OrderListResponse>> getOrderList() {
+        log.info("주문 목록 조회 API 호출");
+        List<OrderListResponse> response = claimApplicationService.getOrderList();
+        return ApiResponse.success(response);
+    }
 
     @Operation(summary = "주문상세 조회", description = "주문번호로 주문 상세 정보를 조회합니다 (PRD 2.5.1)")
     @Parameter(name = "ordNo", description = "주문번호", required = true, example = "20251108O000001")

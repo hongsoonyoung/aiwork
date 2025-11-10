@@ -3,7 +3,7 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-<mapper namespace="com.eclat.petal.member.mapper.MemberMapper">
+<mapper namespace="com.api.app.repository.member.MemberRepository">
 
     <!-- ResultMap 정의 -->
     <resultMap id="memberResultMap" type="map">
@@ -146,14 +146,18 @@
     </select>
 
     <!-- 회원 기본 배송지 조회 -->
-    <select id="selectDefaultAddress" resultType="map">
+    <select id="selectDefaultAddress" resultType="com.api.app.dto.response.member.DefaultAddressResponse">
+        /* MemberMapper.selectDefaultAddress */
         SELECT
-            MBR_NO AS "mbrNo"
-          , ADDR_SEQ AS "addrSeq"
-          , ADDR_ZIP AS "addrZip"
-          , ADDR_BASE AS "addrBase"
-          , ADDR_DTL AS "addrDtl"
-          , DFLT_YN AS "dfltAddrYn"
+            MBR_NO AS mbrNo
+          , ADDR_SEQ AS addrSeq
+          , ADDR_NM AS addrNm
+          , RCVR_NM AS rcvrNm
+          , RCVR_TEL AS rcvrTel
+          , ADDR_ZIP AS addrZip
+          , ADDR_BASE AS addrBase
+          , ADDR_DTL AS addrDtl
+          , DFLT_YN AS dfltYn
         FROM ET_MBR_ADDR
         WHERE MBR_NO = #{mbrNo}
           AND DFLT_YN = 'Y'

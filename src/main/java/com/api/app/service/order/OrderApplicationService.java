@@ -4,13 +4,21 @@ import com.api.app.domain.order.OrderDomainService;
 import com.api.app.domain.payment.PaymentDomainService;
 import com.api.app.dto.processing.order.OrderProcessingData;
 import com.api.app.dto.request.order.OrderCreateRequest;
+import com.api.app.dto.response.cart.CartResponse;
 import com.api.app.dto.response.order.OrderCreateResponse;
+import com.api.app.dto.response.order.OrderSheetResponse;
+import com.api.app.entity.member.MemberBase;
+import com.api.app.repository.cart.CartRepository;
+import com.api.app.repository.member.MemberRepository;
 import com.api.app.repository.order.OrderRepository;
 import com.api.app.util.SecurityUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * 주문 Application Service
@@ -26,6 +34,73 @@ public class OrderApplicationService {
     private final PaymentDomainService paymentDomainService;
     private final OrderRepository orderRepository;
     private final OrderPostProcessingService orderPostProcessingService;
+    private final CartRepository cartRepository;
+    private final MemberRepository memberRepository;
+
+    /**
+     * 주문서 조회
+     * 장바구니 상품 + 회원 정보 + 적립금 정보를 조회하여 주문서 데이터를 구성합니다.
+     */
+    public OrderSheetResponse getOrderSheet(List<Long> cartNos) {
+        Long mbrNo = SecurityUtil.getCurrentMemberNo();
+        log.info("주문서 조회 시작: mbrNo={}, cartNos={}", mbrNo, cartNos);
+
+        // 1. 장바구니 상품 조회
+        List<CartResponse.CartItem> cartItems = cartRepository.selectCartList(mbrNo);
+        List<CartResponse.CartItem> selectedItems = cartItems.stream()
+            .filter(item -> cartNos.contains(item.getCartNo()))
+            .toList();
+
+        if (selectedItems.isEmpty()) {
+            throw new IllegalArgumentException("선택한 장바구니 상품이 없습니다");
+        }
+
+        // 2. 회원 정보 조회
+        MemberBase member = memberRepository.selectMemberByMbrNo(mbrNo);
+        if (member == null) {
+            throw new IllegalArgumentException("회원 정보를 찾을 수 없습니다");
+        }
+
+        // 3. 적립금 조회
+        BigDecimal availPointAmt = memberRepository.selectMemberPoint(mbrNo);
+        if (availPointAmt == null) {
+            availPointAmt = BigDecimal.ZERO;
+        }
+
+        // 4. 금액 계산
+        BigDecimal totalProdAmt = selectedItems.stream()
+            .map(item -> item.getTotalProdAmt())
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalDcAmt = selectedItems.stream()
+            .map(item -> item.getTotalDcAmt())
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalDlvyFee = selectedItems.stream()
+            .map(item -> item.getDlvyFee())
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal finalPayAmt = totalProdAmt.subtract(totalDcAmt).add(totalDlvyFee);
+
+        // 5. 응답 생성
+        OrderSheetResponse response = OrderSheetResponse.builder()
+            .mbrNo(mbrNo)
+            .mbrNm(member.getMbrNm())
+            .telNo(member.getMbrTelNo())
+            .dlvyAddr(member.getAddrBase())
+            .dlvyAddrDtl(member.getAddrDtl())
+            .dlvyZipCd(member.getAddrZip())
+            .products(selectedItems)
+            .availPointAmt(availPointAmt)
+            .totalProdAmt(totalProdAmt)
+            .totalDcAmt(totalDcAmt)
+            .totalDlvyFee(totalDlvyFee)
+            .finalPayAmt(finalPayAmt)
+            .build();
+
+        log.info("주문서 조회 완료: mbrNo={}, 상품수={}", mbrNo, selectedItems.size());
+        return response;
+    }
 
     /**
      * 주문번호 생성

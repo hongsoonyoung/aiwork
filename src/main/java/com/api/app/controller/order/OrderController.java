@@ -3,9 +3,11 @@ package com.api.app.controller.order;
 import com.api.app.common.dto.ApiResponse;
 import com.api.app.dto.request.order.OrderCreateRequest;
 import com.api.app.dto.response.order.OrderCreateResponse;
+import com.api.app.dto.response.order.OrderSheetResponse;
 import com.api.app.service.order.OrderApplicationService;
 import com.api.app.service.order.PgSelectionService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +15,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -29,6 +32,15 @@ public class OrderController {
 
     private final OrderApplicationService orderApplicationService;
     private final PgSelectionService pgSelectionService;
+
+    @Operation(summary = "주문서 조회", description = "장바구니 상품으로 주문서 정보를 조회합니다")
+    @Parameter(name = "cartNos", description = "장바구니 번호 목록 (콤마 구분)", required = true, example = "1,2,3")
+    @GetMapping("/sheet")
+    public ApiResponse<OrderSheetResponse> getOrderSheet(@RequestParam List<Long> cartNos) {
+        log.info("주문서 조회 API 호출: cartNos={}", cartNos);
+        OrderSheetResponse response = orderApplicationService.getOrderSheet(cartNos);
+        return ApiResponse.success(response);
+    }
 
     @Operation(summary = "PG 선택", description = "가중치 기반으로 사용할 PG사를 선택합니다 (결제 전 호출)")
     @GetMapping("/select-pg")

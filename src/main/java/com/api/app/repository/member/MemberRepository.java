@@ -1,5 +1,6 @@
 package com.api.app.repository.member;
 
+import com.api.app.dto.response.member.DefaultAddressResponse;
 import com.api.app.entity.member.MemberAddress;
 import com.api.app.entity.member.MemberBase;
 import org.apache.ibatis.annotations.Mapper;
@@ -73,4 +74,9 @@ public interface MemberRepository {
         @Param("ordNo") String ordNo,
         @Param("regId") String regId
     );
+
+    /**
+     * 기본 배송지 조회
+     */
+    DefaultAddressResponse selectDefaultAddress(@Param("mbrNo") Long mbrNo);
 }

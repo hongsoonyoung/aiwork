@@ -4,6 +4,54 @@
 
 <mapper namespace="com.api.app.repository.claim.ClaimRepository">
 
+    <!-- 주문 목록 조회 -->
+    <select id="selectOrderList" resultType="com.api.app.dto.response.claim.OrderListResponse">
+        /* ClaimMapper.selectOrderList */
+        WITH order_summary AS (
+            SELECT
+                ob.ord_no,
+                ob.ord_dtm,
+                ob.ord_stat_cd,
+                ob.tot_ord_amt,
+                ob.tot_dc_amt,
+                ob.tot_dlvy_fee,
+                ob.final_pay_amt,
+                COUNT(DISTINCT od.prod_no) AS product_count,
+                MIN(od.prod_nm) AS first_product_name,
+                MIN(od.prod_img_url) AS first_product_image,
+                MIN(od.ord_dtl_seq) AS first_ord_dtl_seq
+            FROM op_ord_base ob
+            INNER JOIN op_ord_dtl od ON ob.ord_no = od.ord_no AND od.ord_dtl_gb_cd = '10' AND od.ord_proc_seq = '1'
+            WHERE ob.mbr_no = #{mbrNo}
+            GROUP BY ob.ord_no, ob.ord_dtm, ob.ord_stat_cd, ob.tot_ord_amt, ob.tot_dc_amt, ob.tot_dlvy_fee, ob.final_pay_amt
+        )
+        SELECT
+            os.ord_no AS ordNo,
+            os.ord_dtm AS ordDtm,
+            os.ord_stat_cd AS ordStatCd,
+            (SELECT description FROM (VALUES
+                ('10', '주문완료'),
+                ('20', '결제완료'),
+                ('30', '상품준비중'),
+                ('40', '배송중'),
+                ('50', '배송완료'),
+                ('60', '구매확정'),
+                ('70', '취소완료'),
+                ('80', '반품요청'),
+                ('90', '반품완료')
+            ) AS ord_stat(code, description)
+            WHERE ord_stat.code = os.ord_stat_cd) AS ordStatNm,
+            os.tot_ord_amt AS totOrdAmt,
+            os.tot_dc_amt AS totDcAmt,
+            os.tot_dlvy_fee AS totDlvyFee,
+            os.final_pay_amt AS finalPayAmt,
+            os.product_count AS productCount,
+            os.first_product_name AS firstProductName,
+            os.first_product_image AS firstProductImage
+        FROM order_summary os
+        ORDER BY os.ord_dtm DESC
+    </select>
+
     <!-- 주문 기본 정보 조회 (상세용) -->
     <select id="selectOrderInfo" resultType="com.api.app.dto.response.claim.OrderDetailResponse$OrderInfo">
         /* ClaimMapper.selectOrderInfo */

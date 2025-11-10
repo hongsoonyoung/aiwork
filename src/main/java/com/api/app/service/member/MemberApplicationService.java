@@ -4,9 +4,12 @@ import com.eclat.petal.config.jwt.JwtTokenProvider;
 import com.api.app.domain.member.MemberDomainService;
 import com.api.app.dto.request.member.LoginRequest;
 import com.api.app.dto.request.member.MemberSignupRequest;
+import com.api.app.dto.response.member.DefaultAddressResponse;
 import com.api.app.dto.response.member.LoginResponse;
 import com.api.app.dto.response.member.MemberSignupResponse;
 import com.api.app.entity.member.MemberBase;
+import com.api.app.repository.member.MemberRepository;
+import com.api.app.util.SecurityUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,6 +27,7 @@ public class MemberApplicationService {
 
     private final MemberDomainService memberDomainService;
     private final JwtTokenProvider jwtTokenProvider;
+    private final MemberRepository memberRepository;
 
     /**
      * 회원가입
@@ -81,6 +85,21 @@ public class MemberApplicationService {
             .build();
 
         log.info("로그인 완료: mbrNo={}", member.getMbrNo());
+        return response;
+    }
+
+    /**
+     * 기본 배송지 조회
+     * 회원의 기본 배송지 정보를 조회합니다.
+     */
+    public DefaultAddressResponse getDefaultAddress() {
+        Long mbrNo = SecurityUtil.getCurrentMemberNo();
+        log.info("기본 배송지 조회 시작: mbrNo={}", mbrNo);
+
+        DefaultAddressResponse response = memberRepository.selectDefaultAddress(mbrNo);
+
+        log.info("기본 배송지 조회 완료: mbrNo={}, addrSeq={}",
+            mbrNo, response != null ? response.getAddrSeq() : null);
         return response;
     }
 }
